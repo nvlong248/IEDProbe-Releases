@@ -188,9 +188,16 @@ The **Sniffer** workspace captures, filters, and decodes **IEC 61850** traffic a
 *Figure 9: Sniffer in CAPTURING state, decoding MMS Client/Server (`CS`) and Layer 2 GOOSE (`G`) traffic with 3-part Details / Request / Response inspection.*
 
 1. **Capture Controls:** Click **▶ Start** (`● CAPTURING`), **⏸ Pause**, **⏹ Stop**, or **🗑 Clear**.
-2. **Quick Filters & Hide Retransmissions (`Retrans.`):**
-   - Category toggles: **`G GOOSE`** (green), **`R Report`** (amber), **`CS C/S`** (MMS Client/Server, blue), **`! Error`** (red).
-   - **Pro Tip:** Toggle **off `Retrans.`** to hide periodic GOOSE heartbeats (`sqNum > 0`) and isolate exact state transitions (`stNum++`, `sqNum = 0`).
+2. **Quick Filters & Search (`Filter`):** The Sniffer toolbar provides 5 category/retransmission toggles plus a live text search box:
+
+| Filter | Badge / Color | Meaning & Usage Notes |
+| :--- | :--- | :--- |
+| **`G GOOSE`** | Green (`G`) | Shows **Layer 2 GOOSE (`EtherType 0x88B8`)** frames captured from a physical NIC or internal Virtual Bus. |
+| **`Retrans.`** | Toggle | **ON (default):** Shows periodic GOOSE heartbeats (`sqNum > 0`). **OFF:** Hides all retransmissions and isolates exact **state transitions (`stNum++`, `sqNum = 0`)** — ideal during trip/protection testing. |
+| **`R Report`** | Amber (`R`) | Shows **MMS `InformationReport`** messages from BRCBs/URCBs (`dchg`, `qchg`, `dupd`, `intg`, `GI`, and `CommandTermination`). |
+| **`CS C/S`** | Blue (`CS`) | Shows **MMS Client/Server** exchanges (`Initiate`, `GetNameList`, `Read`, `Write`, `SBOw/Operate/Cancel`, `SetRCBValues`, `Conclude`). |
+| **`! Error`** | Red (`!`) | Shows **protocol error** frames (`ServiceError`, `DataAccessError` such as `temporarily-unavailable` on RCB contention / `object-access-denied`, `RejectPDU`, BER/GOOSE decode errors). |
+| **`Search messages`** | Search box | Filters in real time across `Source`, `Destination`, `IedName`, `Description`, `AcsiService`, and `Request/Response` payloads. |
 3. **`Details (ACSI Investigation)` Pane:**
    - **`Details`:** Shows `ACSI model class`, service name (`SendGOOSEMessage`, `SelectWithValue`, `Operate`, `InformationReport`), MAC/IP addresses, UTC timestamp, `Duration`, and frame size.
    - **`Request / Payload`:** Decodes `gocbRef`, `goID`, `APPID`, `stNum`, `sqNum`, `Simulation`, `ConfRev`, `TAL`, `Entries`, or MMS Report fields (`RptID`, `OptFlds`, `EntryID`, `Inclusion-bitstring`, `ReasonCode`).
@@ -202,8 +209,26 @@ Switch to the **`📡 Live GOOSE Matrix`** sub-tab to monitor GOOSE streams grou
 ![Live GOOSE Matrix Tab](images/09_sniffer_live_goose_matrix.png)
 *Figure 10: Live GOOSE Matrix monitoring streams by `gocbRef` with stNum, sqNum, TAL, Δt, Sim, Frames, and real-time anomaly alerts.*
 
-- Columns: `Status` (`OK` / `WARN`), `gocbRef`, `APPID`, `Source MAC`, `stNum`, `sqNum`, `TAL(ms)`, `Δt`, `Sim`, `NdsCom`, `Frames`, `AllData (Live)`, and `Alerts / Warnings`.
-- Automatically detects **lost `sqNum` frames**, **duplicates/out-of-order**, **`stNum` jumps/reversals**, **`ConfRev` changes**, **`NdsCom=true`**, **`Simulation=true`**, and **`TAL` timeouts**.
+- Columns: `Status` (`OK` / `WARN` / `ERROR` / `TIMEOUT`), `gocbRef`, `APPID`, `Source MAC`, `stNum`, `sqNum`, `TAL(ms)`, `Δt`, `Sim`, `NdsCom`, `Frames`, `AllData (Live)`, and `Alerts / Warnings`.
+
+#### Reading Normal & Error States in `Live GOOSE Matrix`
+- **Normal Steady State (`OK` — Green):**
+  - `Alerts / Warnings` shows **`Healthy`** (zero historical alerts) or **`OK (prev alerts: N)`** (stream is currently healthy again after `N` previously recorded alerts).
+  - IEC 61850-8-1 rule: During steady state, `stNum` stays constant, `sqNum` increments by `+1` (`1, 2, 3...`), `Δt < TAL`, `Sim = false`, and `NdsCom = false`. On a data change, `stNum` increments by `+1` and `sqNum` resets to `0`.
+
+| Status | `Alerts / Warnings` Message | Common Root Cause & Troubleshooting |
+| :--- | :--- | :--- |
+| **`OK`** *(Green)* | `Healthy` or `OK (prev alerts: N)` | Stream is healthy and within `TAL`. If `prev alerts: N` appears, select the row to inspect past alert timestamps in the right pane. |
+| **`WARN`** *(Amber)* | `Duplicate/out-of-order sqNum (prev → cur)` | Duplicate or reordered frames (typically **RSTP/PRP** dual-path delivery or duplicate switch port-mirroring). |
+| **`WARN`** *(Amber)* | `stNum jump (prev → cur)` | `stNum` jumped by > 1 — an intermediate state-change frame was lost on the network or the relay rebooted. |
+| **`WARN`** *(Amber)* | `State change with sqNum=X (expected 0)` | `stNum` incremented without resetting `sqNum = 0` (non-compliant publisher or dropped `sqNum = 0` frame). |
+| **`WARN`** *(Amber)* | `Simulation/Test flag active` | `Simulation = true` flag is set (test-set or simulator injection; verify isolation if on a live substation LAN). |
+| **`ERROR`** *(Red)* | `Packet loss: K frame(s) missed (sqNum A → B)` | **`K` consecutive frames dropped** due to switch congestion, fiber/RJ45 link errors, misconfigured **VLAN / Multicast MAC filtering (IGMP/GMRP)**, or capture NIC overload. |
+| **`ERROR`** *(Red)* | `stNum reversal (prev → cur)` | `stNum` decreased — typically caused by **duplicate `gocbRef` / `APPID` on two IEDs** or an unexpected relay power cycle. |
+| **`ERROR`** *(Red)* | `ConfRev changed (old → new)` | **Configuration Revision** mismatch after reloading CID/SCD on the publisher without updating subscribers. |
+| **`ERROR`** *(Red)* | `NdsCom=true (Needs Commissioning)` | **`NdsCom = true`** — `GoCB` is not fully commissioned (missing valid `DatSet` or uncommissioned CID). |
+| **`ERROR`** *(Red)* | `numDatSetEntries=X != decoded=Y` | Header entry count mismatches decoded `AllData` items (truncated frame or malformed ASN.1 BER encoding). |
+| **`TIMEOUT`** *(Red)* | `TAL expired (X ms elapsed without frame)` | **`TimeAllowedToLive (TAL)`** expired with no frames received — publisher powered off, link disconnected, `GoEna` disabled, or `TAL < MaxTime`. |
 
 ### 6.3. Wireshark `.pcap` Interoperability
 - **📤 Export PCAP:** Save captured traffic to standard **Libpcap (`.pcap`)** for Wireshark or commissioning reports.

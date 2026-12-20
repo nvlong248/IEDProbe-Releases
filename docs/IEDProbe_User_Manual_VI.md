@@ -189,9 +189,16 @@ Thẻ **Sniffer** giúp bắt, lọc và giải mã toàn bộ lưu lượng **I
 *Hình 9: Thẻ Sniffer đang ở trạng thái CAPTURING, bắt đồng thời lưu lượng MMS Client/Server (`CS`) trên IP thực và luồng GOOSE (`G`), kèm giải mã 3 phần Details / Request / Response.*
 
 1. **Điều khiển phiên bắt gói:** Bấm **▶ Start** để bắt đầu (`● CAPTURING`), **⏸ Pause** để tạm dừng hiển thị khi muốn đọc kỹ, **⏹ Stop** để dừng, **🗑 Clear** để xóa sạch bảng trước mỗi lần thử nghiệm mới.
-2. **Bộ lọc nhanh & Ẩn gói GOOSE lặp lại (`Retrans.`):**
-   - Các nút phân loại: **`G GOOSE`** (xanh lá), **`R Report`** (vàng cam), **`CS C/S`** (MMS Client/Server, xanh dương), **`! Error`** (lỗi giao thức, đỏ).
-   - **Mẹo quan trọng:** Rơ-le thật phát lặp lại gói GOOSE mỗi 1–2 giây làm trôi màn hình. Hãy bấm **tắt nút `Retrans.`** để Sniffer ẩn toàn bộ gói lặp lại (`sqNum > 0`), chỉ giữ lại đúng thời điểm **GOOSE vừa đổi trạng thái (`stNum` tăng, `sqNum = 0`)**.
+2. **Bộ lọc nhanh & Tìm kiếm (`Filter`):** Thanh công cụ phía trên bảng Sniffer cung cấp 5 nút bật/tắt theo loại bản tin và 1 ô tìm kiếm văn bản:
+
+| Bộ lọc | Màu / Ký hiệu | Ý nghĩa & Lưu ý sử dụng |
+| :--- | :--- | :--- |
+| **`G GOOSE`** | Xanh lá (`G`) | Hiển thị các gói tin **Layer 2 GOOSE (`EtherType 0x88B8`)** thu từ card mạng vật lý hoặc Virtual Bus nội bộ. |
+| **`Retrans.`** | Nút gạt | **Bật (mặc định):** Hiện cả gói GOOSE lặp lại định kỳ (`sqNum > 0`). **Tắt:** Ẩn toàn bộ gói heartbeat lặp lại, chỉ giữ lại đúng khoảnh khắc **GOOSE vừa đổi trạng thái (`stNum++`, `sqNum = 0`)** — cực kỳ hữu ích khi thử nghiệm cắt bảo vệ/trip. |
+| **`R Report`** | Vàng cam (`R`) | Hiển thị các bản tin **MMS `InformationReport`** từ BRCB/URCB (`dchg`, `qchg`, `dupd`, `intg`, `GI`, và `CommandTermination`). |
+| **`CS C/S`** | Xanh dương (`CS`) | Hiển thị lưu lượng **MMS Client/Server** (`Initiate`, `GetNameList`, `Read`, `Write`, `SBOw/Operate/Cancel`, `SetRCBValues`, `Conclude`). |
+| **`! Error`** | Đỏ (`!`) | Hiển thị các gói **lỗi giao thức** (`ServiceError`, `DataAccessError` như `temporarily-unavailable` khi tranh chấp RCB / `object-access-denied`, `RejectPDU`, lỗi giải mã BER/GOOSE). |
+| **`Search messages`** | Ô tìm kiếm | Lọc tức thì theo chuỗi bất kỳ xuất hiện trong `Source`, `Destination`, `IedName`, `Description`, `AcsiService` hoặc `Request/Response`. |
 3. **Khung `Details (ACSI Investigation)` bên phải:**
    - **`Details`:** Hiển thị `ACSI model class` (`GSSE / GOOSE`, `CONTROL`, `REPORT`, `DATA`), tên dịch vụ (`SendGOOSEMessage`, `SelectWithValue`, `Operate`, `InformationReport`), địa chỉ MAC/IP, thời gian UTC, độ trễ `Duration` và kích thước frame.
    - **`Request / Payload`:** Giải mã toàn bộ thông số (`gocbRef`, `goID`, `APPID`, `stNum`, `sqNum`, `Simulation`, `ConfRev`, `TAL`, `Entries`, hoặc `RptID`, `OptFlds`, `EntryID`, `Inclusion-bitstring`, `ReasonCode` đối với MMS Report).
@@ -203,8 +210,26 @@ Chuyển sang tab phụ **`📡 Live GOOSE Matrix`** để theo dõi trạng th�
 ![Tab Live GOOSE Matrix giám sát luồng GOOSE thời gian thực](images/09_sniffer_live_goose_matrix.png)
 *Hình 10: Tab Live GOOSE Matrix giám sát luồng GOOSE theo `gocbRef` với stNum, sqNum, TAL, Δt, Sim, Frames và cảnh báo bất thường.*
 
-- Hiển thị các cột: `Status` (`OK` / `WARN`), `gocbRef`, `APPID`, `Source MAC`, `stNum`, `sqNum`, `TAL(ms)`, `Δt`, `Sim`, `NdsCom`, `Frames`, `AllData (Live)` và `Alerts / Warnings`.
-- Tự động phát hiện và cảnh báo tức thì các lỗi: **mất gói `sqNum`**, **trùng/sai thứ tự gói**, **đảo ngược/nhảy `stNum`**, **thay đổi `ConfRev`**, **`NdsCom=true`**, **`Simulation=true`**, hoặc **quá hạn `TAL` timeout**.
+- Hiển thị các cột: `Status` (`OK` / `WARN` / `ERROR` / `TIMEOUT`), `gocbRef`, `APPID`, `Source MAC`, `stNum`, `sqNum`, `TAL(ms)`, `Δt`, `Sim`, `NdsCom`, `Frames`, `AllData (Live)` và `Alerts / Warnings`.
+
+#### Cách đọc trạng thái bình thường và các trạng thái lỗi trong `Live GOOSE Matrix`
+- **Trạng thái bình thường (`OK` — màu xanh lá):**
+  - Cột `Alerts / Warnings` hiển thị **`Healthy`** (chưa từng có lỗi) hoặc **`OK (prev alerts: N)`** (luồng hiện tại đã ổn định trở lại nhưng trước đó từng ghi nhận `N` cảnh báo trong lịch sử).
+  - Quy luật chuẩn IEC 61850-8-1: Khi không có sự kiện đổi trạng thái, `stNum` giữ nguyên, `sqNum` tăng đều `+1` (`1, 2, 3...`), `Δt < TAL`, `Sim = false`, `NdsCom = false`. Khi có sự kiện đổi trạng thái, `stNum` tăng `+1` và `sqNum` reset về `0`.
+
+| Trạng thái (`Status`) | Thông báo trong `Alerts / Warnings` | Nguyên nhân phổ biến & Cách xử lý |
+| :--- | :--- | :--- |
+| **`OK`** *(Xanh lá)* | `Healthy` hoặc `OK (prev alerts: N)` | Luồng GOOSE hoạt động bình thường đúng chu kỳ. Nếu có `prev alerts: N`, click vào dòng để xem lại lịch sử cảnh báo bên khung phải. |
+| **`WARN`** *(Vàng cam)* | `Duplicate/out-of-order sqNum (prev → cur)` | Trùng hoặc đảo thứ tự gói (thường do **STP/RSTP/PRP** gửi lặp 2 đường hoặc port-mirroring bị trùng port). |
+| **`WARN`** *(Vàng cam)* | `stNum jump (prev → cur)` | `stNum` nhảy cóc hơn 1 đơn vị — mất đúng gói đổi trạng thái trung gian trên mạng hoặc rơ-le vừa khởi động lại. |
+| **`WARN`** *(Vàng cam)* | `State change with sqNum=X (expected 0)` | Thiết bị phát tăng `stNum` nhưng không reset `sqNum = 0` (vi phạm quy chuẩn IEC 61850-8-1 hoặc mất gói `sqNum = 0`). |
+| **`WARN`** *(Vàng cam)* | `Simulation/Test flag active` | Cờ `Simulation = true` đang bật (rơ-le hoặc hợp bộ đang phát gói GOOSE thử nghiệm, cần cẩn trọng nếu chạy trên mạng trạm đang vận hành). |
+| **`ERROR`** *(Đỏ)* | `Packet loss: K frame(s) missed (sqNum A → B)` | **Mất `K` gói GOOSE liên tiếp** do nghẽn Switch, lỗi cáp quang/RJ45, sai cấu hình **VLAN / Multicast MAC filtering (IGMP/GMRP)** hoặc CPU máy bắt gói quá tải. |
+| **`ERROR`** *(Đỏ)* | `stNum reversal (prev → cur)` | `stNum` bị quay ngược về số nhỏ hơn (thường do **trùng `gocbRef` / `APPID` giữa 2 IED**, hoặc IED bị reset nguồn đột ngột). |
+| **`ERROR`** *(Đỏ)* | `ConfRev changed (old → new)` | Thay đổi **Configuration Revision** do nạp lại file CID/SCD không đồng bộ giữa IED phát và các IED nhận. |
+| **`ERROR`** *(Đỏ)* | `NdsCom=true (Needs Commissioning)` | Bit **`NdsCom = true`** — `GoCB` chưa được cấu hình đầy đủ (thiếu `DatSet` hợp lệ hoặc chưa commission trong file CID). |
+| **`ERROR`** *(Đỏ)* | `numDatSetEntries=X != decoded=Y` | Số lượng phần tử khai báo trong header GOOSE lệch với dữ liệu `AllData` thực tế (gói tin bị cắt cụt hoặc sai cấu trúc ASN.1 BER). |
+| **`TIMEOUT`** *(Đỏ)* | `TAL expired (X ms elapsed without frame)` | Quá thời hạn **`TimeAllowedToLive (TAL)`** mà không nhận được gói tin nào — mất nguồn IED phát, đứt cáp mạng, tắt `GoEna`, hoặc `TAL` cấu hình nhỏ hơn chu kỳ `MaxTime`. |
 
 ### 6.3. Liên thông file `.pcap` với Wireshark
 - **📤 Export PCAP:** Lưu toàn bộ lưu lượng đã bắt ra file `.pcap` chuẩn **Libpcap (`0xA1B2C3D4`)** để mở kiểm tra trên Wireshark hoặc đính kèm hồ sơ thí nghiệm.
