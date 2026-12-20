@@ -1,4 +1,4 @@
-# Tài liệu Hướng dẫn Sử dụng — IEDProbe (v2.0.2)
+# Tài liệu Hướng dẫn Sử dụng — IEDProbe (v2.0.3)
 
 **IEDProbe** là phần mềm kỹ thuật, thí nghiệm và mô phỏng chuẩn **IEC 61850** dành cho kỹ sư bảo vệ, tự động hóa và tích hợp SCADA/HMI tại trạm biến áp. Toàn bộ ảnh minh họa trong tài liệu này được trích xuất trực tiếp từ quá trình vận hành thực tế trên dữ liệu cấu hình trạm biến áp chuẩn IEC 61850.
 
@@ -128,7 +128,8 @@ Nếu IP cấu hình trong file SCD chưa tồn tại trên card mạng máy tí
   - Biến `Enum` (`Mod`, `Beh`, `Health`, `dirGeneral`...): Mở danh sách chọn giá trị chuẩn theo `<EnumType>` trong SCL.
   - Biến số (`FLOAT32`, `INT32`, `INT64`, `INT128`): Nhập trực tiếp giá trị mới.
 - **Tự động phát Report & GOOSE:** Ngay khi giá trị thay đổi, Simulator tự cập nhật timestamp `t`, tăng `stNum` phát burst GOOSE và gửi `InformationReport` tới tất cả SCADA/Browser đang bật Report.
-- **Cơ chế BRCB Ring-Buffer 100 bản tin:** Mỗi instance BRCB lưu riêng **100 bản tin** gần nhất ngay cả khi client mất kết nối tạm thời và tự động phát bù khi client kết nối lại kèm `EntryID` cũ.
+- **Cơ chế BRCB Ring-Buffer 100 bản tin & Chống tranh chấp RCB chuẩn IEC 61850-8-1:** Mỗi instance BRCB lưu riêng **100 bản tin** gần nhất ngay cả khi client mất kết nối tạm thời và tự động phát bù khi client kết nối lại kèm `EntryID` cũ. Nếu một client khác ghi `RptEna = true` / `Resv` vào instance đang bị client khác giữ quyền (`OwnerClientId`), Simulator trả về **`DataAccessError = 2` (`temporarily-unavailable`)** để SCADA tự chuyển sang instance kế tiếp (`02`, `03`...) và ghi rõ Client ID + IP tranh chấp ra **Simulator Activity Log**.
+- **Log chi tiết mọi kết nối lỗi:** Mọi trường hợp client kết nối hoặc bắt tay TPKT/COTP/OSI/MMS thất bại đều được ghi rõ **Client ID, IP:Port và nguyên nhân lỗi** ra Simulator Activity Log.
 
 ---
 
@@ -136,17 +137,27 @@ Nếu IP cấu hình trong file SCD chưa tồn tại trên card mạng máy tí
 
 Trong thanh công cụ của thẻ **Simulator**, IEDProbe cung cấp 2 công cụ chuyên sâu để thử nghiệm đo lường 3 pha và kịch bản chuỗi sự kiện tự động.
 
-### 5.1. Measurement Simulator (Mô phỏng Đo lường 3 Pha)
-Bấm **📊 Measurement Simulator** để mở cửa sổ mô phỏng đồng bộ 14 đại lượng đo lường (`Ua, Ub, Uc, Uab, Ubc, Uca, Ia, Ib, Ic, f, cosφ, P, Q, S`):
+### 5.1. Measurement Simulator (Mô phỏng Đo lường 3 Pha — 20 Tín hiệu)
+Bấm **📊 Measurement Simulator** để mở cửa sổ mô phỏng đồng bộ **20 đại lượng** gồm 14 tín hiệu `MMXU` (`Ua, Ub, Uc, Uab, Ubc, Uca, Ia, Ib, Ic, f, cosφ, P, Q, S`) và **6 tín hiệu thành phần đối xứng `MSQI`** (`U1, U2, 3U0, I1, I2, 3I0`):
 
-![Cửa sổ Measurement Simulator tự động ánh xạ các biến đo lường MMXU](images/05_measurement_simulator.png)
-*Hình 7: Cửa sổ Measurement Simulator (v2.0.2) — tự động nhận diện biến đo lường `MMXU`, ô nhập góc pha `Angle φ (deg)`, chế độ `Realistic Test Set`, đồng bộ biến phái sinh `Sync Angles & Derived`, `Test Set (Micro-Jitter)` và `Deadband Filter`.*
+![Cửa sổ Measurement Simulator tự động ánh xạ các biến đo lường MMXU và MSQI](images/05_measurement_simulator.png)
+*Hình 7: Cửa sổ Measurement Simulator (v2.0.3) — tự động nhận diện 20 tín hiệu (`MMXU` + `PriMSQI`), ô nhập góc pha `Angle φ (deg)`, chế độ `Realistic Test Set`, đồng bộ biến phái sinh `Sync Angles & Derived`, mặc định `Test Set (Micro-Jitter)` và `Deadband Filter`.*
 
-- **Auto-Map MMXU & Browse:** Tự động nhận diện các biến đo lường `MMXU` trong IED (ưu tiên `PriMMXU` > `SecMMXU`), hoặc bấm **Browse** ở một pha bất kỳ (ví dụ `Ua`) để phần mềm tự suy luận nốt các pha còn lại (`Ub`, `Uc`).
+- **Auto-Map MMXU & MSQI (`PriMSQI`) + Browse:** Tự động nhận diện các biến đo lường `MMXU` (ưu tiên `PriMMXU` > `SecMMXU`) và `MSQI` (`SeqV`, `SeqA`, ưu tiên `PriMSQI` / `PrimMSQI`; để trống nếu IED không có). Khi bấm **Browse** chọn 1 pha hoặc 1 thành phần bất kỳ (`Ua`, `Uab`, `Ia`, `U1`, `I1`...), phần mềm tự suy luận nốt các biến còn lại trong nhóm (`Ub/Uc`, `Ubc/Uca`, `Ib/Ic`, `U2/3U0`, `I2/3I0`).
 - **Preset & Nhập liệu hai chiều (bao gồm `Angle φ`):** Chọn nhanh cấp điện áp mẫu tại ô **Preset** (ví dụ `220 kV`, `110 kV`, `22 kV`), bật **Balanced 3-Phase**, **Sync Uph ↔ Ull** và **Auto-calculate P, Q, S from U, I, cosφ**. Đặc biệt, có thể nhập trực tiếp góc pha tại ô **`Angle φ (deg)`** (`-180°..+180°`, dương = cảm kháng `+Q`, âm = dung kháng `−Q`) để phần mềm tự tính ngược `cosφ`, `Ind/Cap` và `P, Q, S`.
 - **🎯 Realistic Test Set (Mặc định bật):** Mô phỏng sát hành vi bơm bằng hợp bộ thử nghiệm thật — tự động thêm offset hiệu chuẩn cực nhỏ theo từng kênh (`±0.05%` biên độ, `±0.05°` góc pha), nhiễu Gaussian độc lập 3 pha, ổn định tần số `±0.0015 Hz`, tự đưa `Frequency → 0 Hz` khi mất áp (`Zero`), và cửa sổ **Soft-Ramp 200 ms** (3 bước quá độ RMS) khi thay đổi giá trị đột ngột.
 - **🔗 Sync Angles & Derived + Sync `cVal ↔ instCVal`:** Tự động dò và bơm đồng bộ góc pha (`ang.f`), công suất & hệ số công suất từng pha (`W/VAr/VA/PF .phsA/B/C`), trung tính (`PhV.neut`, `A.neut`), thành phần đối xứng `MSQI` (`SeqV/SeqA .c1/c2/c3`), tích lũy điện năng `MMTR` (`TotWh`, `SupWh`, `DmdWh`, `TotVArh`, `TotVAh`), và đồng bộ song song `cVal/mag ↔ instCVal/instMag` (hiển thị số biến phái sinh ở badge **`Derived`**).
-- **Auto-Fluctuate / Ramp & 🎚 Deadband Filter (`DB %`):** Tick chọn ở thanh dưới cùng để tự động biến thiên giá trị theo chế độ **`Test Set (Micro-Jitter)`**, **`Random (±%)`**, **`Sine Wave (±%)`** hoặc **`Auto-Ramp (±%)`** theo biên độ `%` và chu kỳ giây `(s)`. Khi bật **`Deadband Filter`** (mặc định `0.1%`), giá trị tức thời (`instCVal`/`instMag`) vẫn biến thiên liên tục, nhưng chỉ những biến vượt ngưỡng deadband mới cập nhật `cVal`/`mag`, làm mới timestamp `t` và phát MMS Report `dchg` lẻ tẻ như rơ-le thật.
+- **Auto-Fluctuate / Ramp & 🎚 Deadband Filter (`DB %`):** Thanh dưới cùng (mặc định **`Test Set (Micro-Jitter)`**) cho phép tự động biến thiên giá trị theo thời gian để kiểm tra SCADA/HMI mà không làm thay đổi giá trị gốc trên giao diện:
+
+![Đồ thị Giá trị - Thời gian của 4 chế độ Auto-Fluctuate trong Measurement Simulator](images/05b_fluctuate_modes_chart.png)
+*Hình 7b: Minh họa đường đặc tính Giá trị – Thời gian của 4 chế độ Auto-Fluctuate (giá trị đặt `400 A`, biên độ `±2%`, chu kỳ `2.0 s`, `DB = ±0.3%`).*
+
+| Chế độ (`Mode`) | Quy luật biến thiên (Giá trị – Thời gian) | Mục đích thử nghiệm phù hợp |
+| :--- | :--- | :--- |
+| **`Test Set (Micro-Jitter)` *(Mặc định)*** | Nhiễu phân phối chuẩn Gaussian (`σ = Amplitude / 3`) quanh giá trị đặt. Kết hợp **`Deadband Filter` (`DB %`)**, `instCVal` cập nhật liên tục nhưng `cVal`/`t`/Report `dchg` chỉ bắn khi vượt ngưỡng `±DB` (điểm đỏ trên đồ thị). | Giả lập sát tín hiệu bơm từ hợp bộ thật, kiểm tra độ ổn định hiển thị SCADA và lọc nhiễu deadband của rơ-le. |
+| **`Random (±%)`** | Nhảy bậc ngẫu nhiên phân phối đều trong dải `[-Amplitude%, +Amplitude%]` sau mỗi chu kỳ `Interval (s)`. | Kiểm tra khả năng đáp ứng tức thời của màn hình HMI và cảnh báo dao động bất thường. |
+| **`Sine Wave (±%)`** | Dao động điều hòa hình sin mượt từ `-Amplitude%` lên `+Amplitude%` qua các bước đều. | Kiểm tra đồ thị xu hướng (Trend Chart) trên SCADA/HMI và tính liên tục của Report theo chu kỳ. |
+| **`Auto-Ramp (±%)`** | Tăng/giảm tuyến tính dạng tam giác (`-Amplitude% → +Amplitude% → -Amplitude%`). | Kiểm tra chính xác **ngưỡng tác động / ngưỡng cảnh báo** (High/Low Alarm, Overload Pick-up/Drop-off) trên SCADA. |
 - Bấm **▶ Apply Values to Simulator** (hoặc bật **Live Auto-Apply**) để đẩy toàn bộ 14 giá trị thành một gói cập nhật duy nhất.
 
 ### 5.2. Sequence Simulator (Mô phỏng Kịch bản Chuỗi TreeGrid)

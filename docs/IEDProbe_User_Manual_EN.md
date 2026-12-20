@@ -1,4 +1,4 @@
-# User Manual — IEDProbe (v2.0.2)
+# User Manual — IEDProbe (v2.0.3)
 
 **IEDProbe** is an **IEC 61850** engineering, commissioning, and simulation software suite built for protection, substation automation, and SCADA/HMI engineers. All screenshots in this manual are captured directly from live operation on standard IEC 61850 substation configuration files.
 
@@ -128,7 +128,8 @@ If the configured SCD IP is not present on any local adapter and *Auto-assign IP
   - `Enum` (`Mod`, `Beh`, `Health`, `dirGeneral`...): Opens the standard `<EnumType>` picker.
   - Numeric (`FLOAT32`, `INT32`, `INT64`, `INT128`): Enter the new value directly.
 - **Automatic Report & GOOSE Publishing:** Updating a value automatically refreshes sibling timestamp `t`, increments `stNum` with a GOOSE burst, and sends `InformationReport` to connected clients.
-- **100-Message BRCB Ring-Buffer:** Each BRCB instance maintains a 100-message ring buffer and replays missed reports by `EntryID` when a SCADA client reconnects.
+- **100-Message BRCB Ring-Buffer & IEC 61850-8-1 Contention Rejection:** Each BRCB instance maintains a 100-message ring buffer and replays missed reports by `EntryID` when a SCADA client reconnects. If another client attempts to write `RptEna = true` / `Resv` to an instance already owned by another client (`OwnerClientId`), the Simulator rejects it with **`DataAccessError = 2` (`temporarily-unavailable`)** so SCADA falls back to the next instance (`02`, `03`...) and logs both Client IDs & IPs to the **Simulator Activity Log**.
+- **Failed Connection Diagnostics:** Every failed TCP/TPKT/COTP/OSI/MMS connection or handshake attempt is logged to the Simulator Activity Log with **Client ID, IP:Port, and exact failure reason**.
 
 ---
 
@@ -136,17 +137,27 @@ If the configured SCD IP is not present on any local adapter and *Auto-assign IP
 
 In the **Simulator** toolbar, IEDProbe provides two specialized tools for 3-phase analog testing and timed multi-step event sequences.
 
-### 5.1. Measurement Simulator (3-Phase Analog Testing)
-Click **📊 Measurement Simulator** to open the synchronized 14-signal 3-phase measurement injector (`Ua, Ub, Uc, Uab, Ubc, Uca, Ia, Ib, Ic, f, cosφ, P, Q, S`):
+### 5.1. Measurement Simulator (3-Phase Analog Testing — 20 Signals)
+Click **📊 Measurement Simulator** to open the synchronized **20-signal** injector covering 14 `MMXU` signals (`Ua, Ub, Uc, Uab, Ubc, Uca, Ia, Ib, Ic, f, cosφ, P, Q, S`) and **6 `MSQI` symmetrical components** (`U1, U2, 3U0, I1, I2, 3I0`):
 
 ![Measurement Simulator Window](images/05_measurement_simulator.png)
-*Figure 7: Measurement Simulator (v2.0.2) — automatic `MMXU` mapping, editable `Angle φ (deg)`, `Realistic Test Set` mode, `Sync Angles & Derived`, `Test Set (Micro-Jitter)`, and `Deadband Filter`.*
+*Figure 7: Measurement Simulator (v2.0.3) — automatic 20-signal mapping (`MMXU` + `PriMSQI`), editable `Angle φ (deg)`, `Realistic Test Set` mode, `Sync Angles & Derived`, default `Test Set (Micro-Jitter)`, and `Deadband Filter`.*
 
-- **Auto-Map MMXU & Browse:** Automatically detects `MMXU` attributes (prioritizing `PriMMXU` > `SecMMXU`), or click **Browse** on one phase (e.g. `Ua`) to auto-infer the remaining phases (`Ub`, `Uc`).
+- **Auto-Map MMXU & MSQI (`PriMSQI`) + Browse:** Automatically detects `MMXU` attributes (prioritizing `PriMMXU` > `SecMMXU`) and `MSQI` (`SeqV`, `SeqA`, prioritizing `PriMSQI` / `PrimMSQI`; left blank if absent). Clicking **Browse** on any single phase or sequence component (`Ua`, `Uab`, `Ia`, `U1`, `I1`...) auto-infers the remaining variables in that group (`Ub/Uc`, `Ubc/Uca`, `Ib/Ic`, `U2/3U0`, `I2/3I0`).
 - **Presets & Bidirectional Editing (including `Angle φ`):** Pick a voltage level from **Preset** (`500 kV`, `220 kV`, `110 kV`, `22 kV`, `Secondary Test`, `Zero`), enable **Balanced 3-Phase**, **Sync Uph ↔ Ull**, and **Auto-calculate P, Q, S from U, I, cosφ**. You can also edit **`Angle φ (deg)`** directly (`-180°..+180°`, positive = Inductive `+Q`, negative = Capacitive `−Q`) to automatically recalculate `cosφ`, `Ind/Cap`, `P`, `Q`, and `S`.
 - **🎯 Realistic Test Set (Enabled by default):** Emulates a real secondary-injection test set — applies tiny per-channel calibration offsets (`±0.05%` magnitude, `±0.05°` angle), independent 3-phase Gaussian micro-noise, `±0.0015 Hz` frequency stability, automatic `Frequency → 0 Hz` on undervoltage (`Zero`), and a **200 ms RMS settling soft-ramp** (3 steps) on large step changes.
 - **🔗 Sync Angles & Derived + Sync `cVal ↔ instCVal`:** Automatically discovers and injects phasor angles (`ang.f`), per-phase power & power factor (`W/VAr/VA/PF .phsA/B/C`), neutral/residual quantities (`PhV.neut`, `A.neut`), `MSQI` symmetrical components (`SeqV/SeqA .c1/c2/c3`), `MMTR` energy counters (`TotWh`, `SupWh`, `DmdWh`, `TotVArh`, `TotVAh`), and mirrors `cVal/mag ↔ instCVal/instMag` (total derived points shown in the **`Derived`** badge).
-- **Auto-Fluctuate / Ramp & 🎚 Deadband Filter (`DB %`):** Enable the bottom bar to periodically vary values using **`Test Set (Micro-Jitter)`**, **`Random (±%)`**, **`Sine Wave (±%)`**, or **`Auto-Ramp (±%)`** by amplitude `%` and interval `(s)`. When **`Deadband Filter`** is enabled (default `0.1%`), instantaneous values (`instCVal`/`instMag`) continue updating live, while `cVal`/`mag`, timestamp `t`, and MMS `dchg` Reports are only triggered for attributes that exceed the deadband threshold.
+- **Auto-Fluctuate / Ramp & 🎚 Deadband Filter (`DB %`):** The bottom bar (defaulting to **`Test Set (Micro-Jitter)`**) periodically varies values over time to test SCADA/HMI displays without overwriting your base setpoints:
+
+![Auto-Fluctuate Modes Value vs Time Chart](images/05b_fluctuate_modes_chart.png)
+*Figure 7b: Value vs. Time characteristics of the 4 Auto-Fluctuate modes (Base = `400 A`, Amplitude = `±2%`, Interval = `2.0 s`, `DB = ±0.3%`).*
+
+| Mode | Value vs. Time Behavior | Best Testing Use Case |
+| :--- | :--- | :--- |
+| **`Test Set (Micro-Jitter)` *(Default)*** | Gaussian micro-noise (`σ = Amplitude / 3`) around the base value. Combined with **`Deadband Filter` (`DB %`)**, `instCVal` updates continuously while `cVal`/`t`/MMS `dchg` Reports only fire when crossing `±DB` (red markers). | Emulating a real secondary-injection test set, verifying SCADA display stability and relay deadband filtering. |
+| **`Random (±%)`** | Uniform random step jumps across `[-Amplitude%, +Amplitude%]` every `Interval (s)`. | Testing immediate HMI responsiveness and erratic fluctuation alarms. |
+| **`Sine Wave (±%)`** | Smooth sinusoidal oscillation between `-Amplitude%` and `+Amplitude%`. | Verifying SCADA/HMI trend charts and periodic Report continuity. |
+| **`Auto-Ramp (±%)`** | Linear triangular ramp up and down (`-Amplitude% → +Amplitude% → -Amplitude%`). | Verifying exact alarm/pickup/dropoff thresholds on SCADA/HMI. |
 
 ### 5.2. Sequence Simulator (TreeGrid Multi-Signal Timed Scenarios)
 Click **⚡ Sequence Simulator** to build multi-step protection/control test sequences in a parent/child **TreeGrid**:

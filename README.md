@@ -7,7 +7,7 @@
 **IEDProbe** is an all-in-one **IEC 61850 engineering, testing, commissioning, and simulation tool** for Windows x64, purpose-built for protection relay engineers, substation automation specialists, and SCADA/HMI integrators (110kV–500kV).
 
 🌐 **Official Website & 30-Day Free Trial:** https://iedprobe.dpdns.org/  
-📥 **Latest Windows Installer (`v2.0.2`):** https://github.com/nvlong248/IEDProbe-Releases/releases/latest  
+📥 **Latest Windows Installer (`v2.0.3`):** https://github.com/nvlong248/IEDProbe-Releases/releases/latest  
 📖 **User Manual (English):** [Markdown](docs/IEDProbe_User_Manual_EN.md) | [PDF](docs/IEDProbe_User_Manual_EN.pdf)  
 📖 **Tài liệu Hướng dẫn (Tiếng Việt):** [Markdown](docs/IEDProbe_User_Manual_VI.md) | [PDF](docs/IEDProbe_User_Manual_VI.pdf)  
 📧 **Support & Licensing:** iedprobeteam@gmail.com
@@ -40,8 +40,8 @@
 
 ## Installation (Windows 10 / 11 64-bit)
 
-1. Download `IEDProbe_Setup_2.0.2.exe` from the [Latest Release](https://github.com/nvlong248/IEDProbe-Releases/releases/latest).
-2. Verify the **SHA-256** checksum (`82a62130cc8bbca739452742043c768acf2e02a6d969a3b14b2074c0820e6c0c` or check `.sha256` asset).
+1. Download `IEDProbe_Setup_2.0.3.exe` from the [Latest Release](https://github.com/nvlong248/IEDProbe-Releases/releases/latest).
+2. Verify the **SHA-256** checksum (`8f046c4d785b26305d8d64786fa2866521200a87432004c191bf198b0b9b3c85` or check `.sha256` asset).
 3. Run the installer (if Windows SmartScreen appears, click **More info → Run anyway**).
 4. Launch **IEDProbe** and activate a **30-Day Free Trial** at https://iedprobe.dpdns.org/.
 
@@ -50,4 +50,5 @@
 ## Keywords
 
 `IEC 61850`, `IEC 61850 Tool`, `IEC 61850 Simulator`, `IED Simulator`, `MMS Client TCP 102`, `GOOSE Sniffer`, `Live GOOSE Matrix`, `SCL Editor`, `SCD Simulator`, `Substation Automation`, `SCADA Commissioning`, `Protection Relay Testing`, `PCAP Analyzer`
+
 
