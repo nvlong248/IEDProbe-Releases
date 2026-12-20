@@ -7,7 +7,9 @@
 **IEDProbe** is an all-in-one **IEC 61850 engineering, testing, commissioning, and simulation tool** for Windows x64, purpose-built for protection relay engineers, substation automation specialists, and SCADA/HMI integrators (110kV–500kV).
 
 🌐 **Official Website & 30-Day Free Trial:** https://iedprobe.dpdns.org/  
-📥 **Latest Windows Installer:** https://github.com/nvlong248/IEDProbe-Releases/releases/latest  
+📥 **Latest Windows Installer (`v2.0.1`):** https://github.com/nvlong248/IEDProbe-Releases/releases/latest  
+📖 **User Manual (English):** [Markdown](docs/IEDProbe_User_Manual_EN.md) | [PDF](docs/IEDProbe_User_Manual_EN.pdf)  
+📖 **Tài liệu Hướng dẫn (Tiếng Việt):** [Markdown](docs/IEDProbe_User_Manual_VI.md) | [PDF](docs/IEDProbe_User_Manual_VI.pdf)  
 📧 **Support & Licensing:** iedprobeteam@gmail.com
 
 ---
@@ -26,7 +28,7 @@
    - Per-instance BRCB client ownership, 100-message ring buffer, and `EntryID` replay on reconnect.
 
 3. **3-Phase Measurement & Sequence Simulator**
-   - **Measurement Simulator:** Auto-maps 14 `MMXU` values (`Ua..Uc`, `Uab..Uca`, `Ia..Ic`, `f`, `cosφ`, `P`, `Q`, `S`), syncs `cVal ↔ instCVal`, and supports `Random`, `Sine Wave`, and `Auto-Ramp` fluctuation.
+   - **Measurement Simulator:** Auto-maps 14 `MMXU` values (`Ua..Uc`, `Uab..Uca`, `Ia..Ic`, `f`, `cosφ`, `P`, `Q`, `S`) with editable **Angle φ (deg)**, **Realistic Test Set** mode (per-channel offsets, Gaussian micro-noise, 200 ms RMS settling soft-ramp, `0 Hz` on undervoltage), **Sync Angles & Derived** (`ang.f`, per-phase `W/VAr/VA/PF`, `PhV.neut`/`A.neut`, `MSQI`, `MMTR`), `cVal ↔ instCVal` sync, and `Test Set (Micro-Jitter)` / `Random` / `Sine Wave` / `Auto-Ramp`.
    - **Sequence Simulator:** Timed multi-step `Latch` / `Pulse` fault & control scenarios with `Initial ↔ Target` values, auto-revert on Stop, Loop, and JSON Export/Import.
 
 4. **Sniffer, Deep ACSI Dissector & Live GOOSE Matrix**
@@ -38,8 +40,8 @@
 
 ## Installation (Windows 10 / 11 64-bit)
 
-1. Download `IEDProbe_Setup_2.0.0.exe` from the [Latest Release](https://github.com/nvlong248/IEDProbe-Releases/releases/latest).
-2. Verify the **SHA-256** checksum listed in the release notes.
+1. Download `IEDProbe_Setup_2.0.1.exe` from the [Latest Release](https://github.com/nvlong248/IEDProbe-Releases/releases/latest).
+2. Verify the **SHA-256** checksum (`e38e6acf53f1be83a554fe55da85c7579dc0b14e40b388440b52d255c6d57474` or check `.sha256` asset).
 3. Run the installer (if Windows SmartScreen appears, click **More info → Run anyway**).
 4. Launch **IEDProbe** and activate a **30-Day Free Trial** at https://iedprobe.dpdns.org/.
 
