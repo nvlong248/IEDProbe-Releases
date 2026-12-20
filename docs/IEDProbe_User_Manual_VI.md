@@ -1,4 +1,4 @@
-# Tài liệu Hướng dẫn Sử dụng — IEDProbe (v2.0.1)
+# Tài liệu Hướng dẫn Sử dụng — IEDProbe (v2.0.2)
 
 **IEDProbe** là phần mềm kỹ thuật, thí nghiệm và mô phỏng chuẩn **IEC 61850** dành cho kỹ sư bảo vệ, tự động hóa và tích hợp SCADA/HMI tại trạm biến áp. Toàn bộ ảnh minh họa trong tài liệu này được trích xuất trực tiếp từ quá trình vận hành thực tế trên dữ liệu cấu hình trạm biến áp chuẩn IEC 61850.
 
@@ -140,28 +140,31 @@ Trong thanh công cụ của thẻ **Simulator**, IEDProbe cung cấp 2 công c�
 Bấm **📊 Measurement Simulator** để mở cửa sổ mô phỏng đồng bộ 14 đại lượng đo lường (`Ua, Ub, Uc, Uab, Ubc, Uca, Ia, Ib, Ic, f, cosφ, P, Q, S`):
 
 ![Cửa sổ Measurement Simulator tự động ánh xạ các biến đo lường MMXU](images/05_measurement_simulator.png)
-*Hình 7: Cửa sổ Measurement Simulator (v2.0.1) — tự động nhận diện biến đo lường `MMXU`, ô nhập góc pha `Angle φ (deg)`, chế độ `Realistic Test Set`, đồng bộ biến phái sinh `Sync Angles & Derived` và `Test Set (Micro-Jitter)`.*
+*Hình 7: Cửa sổ Measurement Simulator (v2.0.2) — tự động nhận diện biến đo lường `MMXU`, ô nhập góc pha `Angle φ (deg)`, chế độ `Realistic Test Set`, đồng bộ biến phái sinh `Sync Angles & Derived`, `Test Set (Micro-Jitter)` và `Deadband Filter`.*
 
 - **Auto-Map MMXU & Browse:** Tự động nhận diện các biến đo lường `MMXU` trong IED (ưu tiên `PriMMXU` > `SecMMXU`), hoặc bấm **Browse** ở một pha bất kỳ (ví dụ `Ua`) để phần mềm tự suy luận nốt các pha còn lại (`Ub`, `Uc`).
 - **Preset & Nhập liệu hai chiều (bao gồm `Angle φ`):** Chọn nhanh cấp điện áp mẫu tại ô **Preset** (ví dụ `220 kV`, `110 kV`, `22 kV`), bật **Balanced 3-Phase**, **Sync Uph ↔ Ull** và **Auto-calculate P, Q, S from U, I, cosφ**. Đặc biệt, có thể nhập trực tiếp góc pha tại ô **`Angle φ (deg)`** (`-180°..+180°`, dương = cảm kháng `+Q`, âm = dung kháng `−Q`) để phần mềm tự tính ngược `cosφ`, `Ind/Cap` và `P, Q, S`.
-- **🎯 Realistic Test Set (Mặc định bật):** Mô phỏng sát hành vi bơm bằng hợp bộ thử nghiệm thật — tự động thêm offset hiệu chuẩn cực nhỏ theo từng kênh (`±0.08%` biên độ, `±0.08°` góc pha), nhiễu Gaussian độc lập 3 pha, ổn định tần số `±0.0015 Hz`, tự đưa `Frequency → 0 Hz` khi mất áp (`Zero`), và cửa sổ **Soft-Ramp 200 ms** (3 bước quá độ RMS) khi thay đổi giá trị đột ngột.
+- **🎯 Realistic Test Set (Mặc định bật):** Mô phỏng sát hành vi bơm bằng hợp bộ thử nghiệm thật — tự động thêm offset hiệu chuẩn cực nhỏ theo từng kênh (`±0.05%` biên độ, `±0.05°` góc pha), nhiễu Gaussian độc lập 3 pha, ổn định tần số `±0.0015 Hz`, tự đưa `Frequency → 0 Hz` khi mất áp (`Zero`), và cửa sổ **Soft-Ramp 200 ms** (3 bước quá độ RMS) khi thay đổi giá trị đột ngột.
 - **🔗 Sync Angles & Derived + Sync `cVal ↔ instCVal`:** Tự động dò và bơm đồng bộ góc pha (`ang.f`), công suất & hệ số công suất từng pha (`W/VAr/VA/PF .phsA/B/C`), trung tính (`PhV.neut`, `A.neut`), thành phần đối xứng `MSQI` (`SeqV/SeqA .c1/c2/c3`), tích lũy điện năng `MMTR` (`TotWh`, `SupWh`, `DmdWh`, `TotVArh`, `TotVAh`), và đồng bộ song song `cVal/mag ↔ instCVal/instMag` (hiển thị số biến phái sinh ở badge **`Derived`**).
-- **Auto-Fluctuate / Ramp:** Tick chọn ở thanh dưới cùng để tự động biến thiên giá trị theo chế độ **`Test Set (Micro-Jitter)`**, **`Random (±%)`**, **`Sine Wave (±%)`** hoặc **`Auto-Ramp (±%)`** theo biên độ `%` và chu kỳ giây `(s)`.
+- **Auto-Fluctuate / Ramp & 🎚 Deadband Filter (`DB %`):** Tick chọn ở thanh dưới cùng để tự động biến thiên giá trị theo chế độ **`Test Set (Micro-Jitter)`**, **`Random (±%)`**, **`Sine Wave (±%)`** hoặc **`Auto-Ramp (±%)`** theo biên độ `%` và chu kỳ giây `(s)`. Khi bật **`Deadband Filter`** (mặc định `0.1%`), giá trị tức thời (`instCVal`/`instMag`) vẫn biến thiên liên tục, nhưng chỉ những biến vượt ngưỡng deadband mới cập nhật `cVal`/`mag`, làm mới timestamp `t` và phát MMS Report `dchg` lẻ tẻ như rơ-le thật.
 - Bấm **▶ Apply Values to Simulator** (hoặc bật **Live Auto-Apply**) để đẩy toàn bộ 14 giá trị thành một gói cập nhật duy nhất.
 
-### 5.2. Sequence Simulator (Mô phỏng Kịch bản Chuỗi)
-Bấm **⚡ Sequence Simulator** để tạo chuỗi sự kiện đóng/cắt hoặc sự cố nhiều bước theo thời gian chính xác:
+### 5.2. Sequence Simulator (Mô phỏng Kịch bản Chuỗi TreeGrid)
+Bấm **⚡ Sequence Simulator** để tạo chuỗi sự kiện đóng/cắt hoặc sự cố nhiều bước dạng **TreeGrid cha/con** theo thời gian chính xác:
 
 ![Cửa sổ Sequence Simulator](images/06_sequence_simulator.png)
-*Hình 8: Cửa sổ Sequence Simulator — thiết lập kịch bản nhiều bước với chế độ Latch / Pulse, Initial ↔ Target Value và Export/Import JSON.*
+*Hình 8: Cửa sổ Sequence Simulator — thiết lập kịch bản TreeGrid cha/con với nhiều tín hiệu lên cùng timestamp trong mỗi Step, Latch / Pulse và Export/Import JSON.*
 
-- **Thêm bước (`+ Add Step`):** Đặt tên bước (`Step Name`), bấm chọn `Target DataAttribute` bất kỳ trong IED.
-- **Initial Value ↔ Target Value:** Thiết lập giá trị ban đầu và giá trị mục tiêu (dùng nút **`⇄`** để đảo nhanh).
-- **Chế độ `Latch` / `Pulse`:**
+- **Cấu trúc TreeGrid Cha/Con (Nhiều biến cùng timestamp):**
+  - Mỗi **Step cha** (`#1`, `#2`, …) đại diện cho **1 mốc thời điểm (timestamp)** duy nhất và có ô **`Next Delay (ms)`** để chờ trước khi chuyển sang Step kế tiếp.
+  - Bấm **`➕ Add Step`** để tạo bước mới, sau đó bấm **`➕ Add Signal`** (hoặc nút **`+ Signal`** ngay trên dòng Step) hay **`➕ Add Multi`** (giữ `Ctrl`/`Shift` để chọn nhiều `DataAttribute` cùng lúc) để thêm nhiều biến con vào cùng Step. Khi chạy, toàn bộ biến con trong Step **lên giá trị đồng thời tại đúng 1 timestamp** (đồng bộ thuộc tính `t`, gom 1 bản tin MMS Report `TimeOfEntry` và 1 GOOSE `StNum` + `t`).
+  - Dùng **`⤢ Expand All` / `⤡ Collapse All`** (hoặc nút `▾/▸` ở từng Step) để đóng/mở nhanh danh sách tín hiệu con; khi thu gọn, Step vẫn hiển thị badge số lượng tín hiệu (`N signals · Same Timestamp`) và preview rút gọn.
+- **Initial Value ↔ Target Value:** Thiết lập giá trị ban đầu và giá trị mục tiêu cho từng tín hiệu con (dùng nút **`⇄`** để đảo nhanh).
+- **Trộn `Latch` / `Pulse` trong cùng Step:**
   - **`Latch`:** Chuyển sang `Target Value` và giữ nguyên trạng thái.
-  - **`Pulse`:** Chuyển sang `Target Value` trong khoảng thời gian **`Pulse (ms)`**, sau đó tự động hoàn nguyên về `Initial Value` rồi mới bắt đầu đếm **`Next Step Delay (ms)`** để sang bước kế tiếp.
-- **Loop & Stop an toàn:** Tick **Loop** để chạy lặp vòng tròn. Khi bấm **⏹ Stop**, toàn bộ biến tham gia kịch bản tự động hoàn nguyên về `Initial Value` (cột Status báo `Stopped (Reverted)`).
-- **Export / Import Config:** Lưu kịch bản ra file `.json` để tái sử dụng cho các đợt thí nghiệm sau.
+  - **`Pulse`:** Chuyển sang `Target Value` trong khoảng thời gian **`Pulse (ms)`**, sau đó tự động hoàn nguyên về `Initial Value` (các biến có cùng `Pulse (ms)` sẽ cùng nhả về tại 1 timestamp) trước khi Step đếm **`Next Delay (ms)`**.
+- **Loop & Stop an toàn:** Tick **Loop** để chạy lặp vòng tròn. Khi bấm **⏹ Stop**, toàn bộ biến tham gia kịch bản tự động hoàn nguyên về `Initial Value` tại cùng 1 mốc thời gian (cột Status báo `Stopped (Reverted)`).
+- **Export / Import Config:** Lưu và nạp kịch bản phân cấp (`Steps[].Signals[]`) ra file `.json` để tái sử dụng cho các đợt thí nghiệm sau.
 
 ---
 

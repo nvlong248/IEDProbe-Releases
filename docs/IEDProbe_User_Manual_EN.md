@@ -1,4 +1,4 @@
-# User Manual — IEDProbe (v2.0.1)
+# User Manual — IEDProbe (v2.0.2)
 
 **IEDProbe** is an **IEC 61850** engineering, commissioning, and simulation software suite built for protection, substation automation, and SCADA/HMI engineers. All screenshots in this manual are captured directly from live operation on standard IEC 61850 substation configuration files.
 
@@ -140,27 +140,30 @@ In the **Simulator** toolbar, IEDProbe provides two specialized tools for 3-phas
 Click **📊 Measurement Simulator** to open the synchronized 14-signal 3-phase measurement injector (`Ua, Ub, Uc, Uab, Ubc, Uca, Ia, Ib, Ic, f, cosφ, P, Q, S`):
 
 ![Measurement Simulator Window](images/05_measurement_simulator.png)
-*Figure 7: Measurement Simulator (v2.0.1) — automatic `MMXU` mapping, editable `Angle φ (deg)`, `Realistic Test Set` mode, `Sync Angles & Derived`, and `Test Set (Micro-Jitter)`.*
+*Figure 7: Measurement Simulator (v2.0.2) — automatic `MMXU` mapping, editable `Angle φ (deg)`, `Realistic Test Set` mode, `Sync Angles & Derived`, `Test Set (Micro-Jitter)`, and `Deadband Filter`.*
 
 - **Auto-Map MMXU & Browse:** Automatically detects `MMXU` attributes (prioritizing `PriMMXU` > `SecMMXU`), or click **Browse** on one phase (e.g. `Ua`) to auto-infer the remaining phases (`Ub`, `Uc`).
 - **Presets & Bidirectional Editing (including `Angle φ`):** Pick a voltage level from **Preset** (`500 kV`, `220 kV`, `110 kV`, `22 kV`, `Secondary Test`, `Zero`), enable **Balanced 3-Phase**, **Sync Uph ↔ Ull**, and **Auto-calculate P, Q, S from U, I, cosφ**. You can also edit **`Angle φ (deg)`** directly (`-180°..+180°`, positive = Inductive `+Q`, negative = Capacitive `−Q`) to automatically recalculate `cosφ`, `Ind/Cap`, `P`, `Q`, and `S`.
-- **🎯 Realistic Test Set (Enabled by default):** Emulates a real secondary-injection test set — applies tiny per-channel calibration offsets (`±0.08%` magnitude, `±0.08°` angle), independent 3-phase Gaussian micro-noise, `±0.0015 Hz` frequency stability, automatic `Frequency → 0 Hz` on undervoltage (`Zero`), and a **200 ms RMS settling soft-ramp** (3 steps) on large step changes.
+- **🎯 Realistic Test Set (Enabled by default):** Emulates a real secondary-injection test set — applies tiny per-channel calibration offsets (`±0.05%` magnitude, `±0.05°` angle), independent 3-phase Gaussian micro-noise, `±0.0015 Hz` frequency stability, automatic `Frequency → 0 Hz` on undervoltage (`Zero`), and a **200 ms RMS settling soft-ramp** (3 steps) on large step changes.
 - **🔗 Sync Angles & Derived + Sync `cVal ↔ instCVal`:** Automatically discovers and injects phasor angles (`ang.f`), per-phase power & power factor (`W/VAr/VA/PF .phsA/B/C`), neutral/residual quantities (`PhV.neut`, `A.neut`), `MSQI` symmetrical components (`SeqV/SeqA .c1/c2/c3`), `MMTR` energy counters (`TotWh`, `SupWh`, `DmdWh`, `TotVArh`, `TotVAh`), and mirrors `cVal/mag ↔ instCVal/instMag` (total derived points shown in the **`Derived`** badge).
-- **Auto-Fluctuate / Ramp:** Enable the bottom bar to periodically vary values using **`Test Set (Micro-Jitter)`**, **`Random (±%)`**, **`Sine Wave (±%)`**, or **`Auto-Ramp (±%)`** by amplitude `%` and interval `(s)`.
+- **Auto-Fluctuate / Ramp & 🎚 Deadband Filter (`DB %`):** Enable the bottom bar to periodically vary values using **`Test Set (Micro-Jitter)`**, **`Random (±%)`**, **`Sine Wave (±%)`**, or **`Auto-Ramp (±%)`** by amplitude `%` and interval `(s)`. When **`Deadband Filter`** is enabled (default `0.1%`), instantaneous values (`instCVal`/`instMag`) continue updating live, while `cVal`/`mag`, timestamp `t`, and MMS `dchg` Reports are only triggered for attributes that exceed the deadband threshold.
 
-### 5.2. Sequence Simulator (Timed Event Scenarios)
-Click **⚡ Sequence Simulator** to build multi-step protection/control test sequences:
+### 5.2. Sequence Simulator (TreeGrid Multi-Signal Timed Scenarios)
+Click **⚡ Sequence Simulator** to build multi-step protection/control test sequences in a parent/child **TreeGrid**:
 
 ![Sequence Simulator Window](images/06_sequence_simulator.png)
-*Figure 8: Sequence Simulator — multi-step scenarios with `Latch` / `Pulse` modes, `Initial ↔ Target Value`, and JSON Export/Import.*
+*Figure 8: Sequence Simulator — parent/child TreeGrid scenarios firing multiple signals at the exact same timestamp per step, with `Latch` / `Pulse` modes and JSON Export/Import.*
 
-- **Add Steps (`+ Add Step`):** Name the step and browse any `DataAttribute` in the IED.
-- **Initial Value ↔ Target Value:** Configure initial and target values (use **`⇄`** to swap quickly).
-- **`Latch` / `Pulse` Mode:**
+- **Parent/Child TreeGrid (Simultaneous Signals per Timestamp):**
+  - Each **Parent Step** (`#1`, `#2`, …) represents **one exact timestamp** and holds **`Next Delay (ms)`** before advancing to the next step.
+  - Click **`➕ Add Step`** to create a step, then use **`➕ Add Signal`** (or **`+ Signal`** on a step row) or **`➕ Add Multi`** (hold `Ctrl`/`Shift` to pick multiple `DataAttribute`s at once) to add child signals. When executed, all child signals in a step fire at the **exact same timestamp** (identical sibling `t`, batched into one MMS Report `TimeOfEntry` and one GOOSE `StNum` + `t`).
+  - Use **`⤢ Expand All` / `⤡ Collapse All`** (or `▾/▸` per step) to toggle details; collapsed steps display a signal-count badge (`N signals · Same Timestamp`) and compact preview.
+- **Initial Value ↔ Target Value:** Configure initial and target values per signal (use **`⇄`** to swap quickly).
+- **Mixed `Latch` / `Pulse` in the Same Step:**
   - **`Latch`:** Transitions to `Target Value` and holds.
-  - **`Pulse`:** Holds `Target Value` for **`Pulse (ms)`**, automatically reverts to `Initial Value`, and then counts **`Next Step Delay (ms)`** before advancing.
-- **Loop & Safe Stop:** Enable **Loop** for continuous cycling. Clicking **⏹ Stop** automatically reverts all participating attributes back to `Initial Value` (`Stopped (Reverted)`).
-- **Export / Import Config:** Save and reload scenarios as `.json` files.
+  - **`Pulse`:** Holds `Target Value` for **`Pulse (ms)`**, then reverts to `Initial Value` (signals sharing the same `Pulse (ms)` revert together in one batch) before the step counts **`Next Delay (ms)`**.
+- **Loop & Safe Stop:** Enable **Loop** for continuous cycling. Clicking **⏹ Stop** automatically reverts all participating attributes back to `Initial Value` at a shared timestamp (`Stopped (Reverted)`).
+- **Export / Import Config:** Save and reload hierarchical scenarios (`Steps[].Signals[]`) as `.json` files.
 
 ---
 
