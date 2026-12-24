@@ -1,4 +1,4 @@
-# User Manual — IEDProbe (v2.0.3)
+# User Manual — IEDProbe (v2.2.0)
 
 **IEDProbe** is an **IEC 61850** engineering, commissioning, and simulation software suite built for protection, substation automation, and SCADA/HMI engineers. All screenshots in this manual are captured directly from live operation on standard IEC 61850 substation configuration files.
 
@@ -9,8 +9,8 @@
 2. [Workspace 1: Start Screen](#2-workspace-1-start-screen)
 3. [Workspace 2: Browser & Activity Monitor](#3-workspace-2-browser--activity-monitor)
 4. [Workspace 3: IED Simulator (Single & Multi-IED)](#4-workspace-3-ied-simulator-single--multi-ied)
-5. [Measurement Simulator & Sequence Simulator](#5-measurement-simulator--sequence-simulator)
-6. [Workspace 4: Sniffer, Live GOOSE Matrix & PCAP](#6-workspace-4-sniffer-live-goose-matrix--pcap)
+5. [Measurement, Sequence & Logic Simulator](#5-measurement-sequence--logic-simulator)
+6. [Workspace 4: Analyzer, Live GOOSE Matrix & PCAP](#6-workspace-4-analyzer-live-goose-matrix--pcap)
 7. [Troubleshooting Common Issues](#7-troubleshooting-common-issues)
 
 ---
@@ -39,14 +39,14 @@ When launching IEDProbe, the **Start** workspace provides quick-start shortcuts,
 
 ### Main Areas on the Start Screen
 1. **Top Navigation Bar:**
-   - Switch between the 4 workspaces: **Start**, **Browser**, **Simulator**, **Sniffer**.
-   - **⚙ Network Config:** Select the physical network adapter used for GOOSE Publishing and Sniffer capture.
+   - Switch between the 4 workspaces: **Start**, **Browser**, **Simulator**, **Analyzer**.
+   - **⚙ Network Config:** Select the physical network adapter used for GOOSE Publishing and Analyzer capture.
    - **Layer 2 Capture Driver / Virtual Bus indicator:** Shows the current Layer 2 capture driver status.
 2. **Quick Start:**
    - **📂 Open SCL File (.icd/.cid/.scd):** Load a substation SCL file into **Browser** for offline inspection or Fast Connect.
    - **🔍 Discover / Connect IED (TCP 102):** Open the connection dialog to connect directly to a live IED by IP.
    - **▶ Simulate IED from SCL:** Load an `.scd`/`.cid`/`.icd` file to simulate one or multiple IEDs simultaneously.
-   - **📡 Open Sniffer (MMS + GOOSE):** Jump directly to the packet sniffer & dissector workspace.
+   - **📡 Open Analyzer (MMS + GOOSE):** Jump directly to the packet analyzer & dissector workspace.
 3. **Available Devices / Network Adapters:**
    - Lists local network adapters with link state (`●` UP / `○` DOWN), IPv4 address, and link speed.
 4. **Recently Opened Files & IEDs:**
@@ -128,36 +128,25 @@ If the configured SCD IP is not present on any local adapter and *Auto-assign IP
   - `Enum` (`Mod`, `Beh`, `Health`, `dirGeneral`...): Opens the standard `<EnumType>` picker.
   - Numeric (`FLOAT32`, `INT32`, `INT64`, `INT128`): Enter the new value directly.
 - **Automatic Report & GOOSE Publishing:** Updating a value automatically refreshes sibling timestamp `t`, increments `stNum` with a GOOSE burst, and sends `InformationReport` to connected clients.
-- **100-Message BRCB Ring-Buffer & IEC 61850-8-1 Contention Rejection:** Each BRCB instance maintains a 100-message ring buffer and replays missed reports by `EntryID` when a SCADA client reconnects. If another client attempts to write `RptEna = true` / `Resv` to an instance already owned by another client (`OwnerClientId`), the Simulator rejects it with **`DataAccessError = 2` (`temporarily-unavailable`)** so SCADA falls back to the next instance (`02`, `03`...) and logs both Client IDs & IPs to the **Simulator Activity Log**.
-- **Failed Connection Diagnostics:** Every failed TCP/TPKT/COTP/OSI/MMS connection or handshake attempt is logged to the Simulator Activity Log with **Client ID, IP:Port, and exact failure reason**.
+- **100-Message BRCB Ring-Buffer:** Each BRCB instance maintains a 100-message ring buffer and replays missed reports by `EntryID` when a SCADA client reconnects.
 
 ---
 
-## 5. Measurement Simulator & Sequence Simulator
+## 5. Measurement, Sequence & Logic Simulator
 
-In the **Simulator** toolbar, IEDProbe provides two specialized tools for 3-phase analog testing and timed multi-step event sequences.
+In the **Simulator** toolbar, IEDProbe provides three specialized tools for 3-phase analog testing, timed multi-step event sequences, and PLC-style conditional logic simulation.
 
-### 5.1. Measurement Simulator (3-Phase Analog Testing — 20 Signals)
-Click **📊 Measurement Simulator** to open the synchronized **20-signal** injector covering 14 `MMXU` signals (`Ua, Ub, Uc, Uab, Ubc, Uca, Ia, Ib, Ic, f, cosφ, P, Q, S`) and **6 `MSQI` symmetrical components** (`U1, U2, 3U0, I1, I2, 3I0`):
+### 5.1. Measurement Simulator (3-Phase Analog Testing)
+Click **📊 Measurement Simulator** to open the synchronized 14-signal 3-phase measurement injector (`Ua, Ub, Uc, Uab, Ubc, Uca, Ia, Ib, Ic, f, cosφ, P, Q, S`):
 
 ![Measurement Simulator Window](images/05_measurement_simulator.png)
-*Figure 7: Measurement Simulator (v2.0.3) — automatic 20-signal mapping (`MMXU` + `PriMSQI`), editable `Angle φ (deg)`, `Realistic Test Set` mode, `Sync Angles & Derived`, default `Test Set (Micro-Jitter)`, and `Deadband Filter`.*
+*Figure 7: Measurement Simulator (v2.0.2) — automatic `MMXU` mapping, editable `Angle φ (deg)`, `Realistic Test Set` mode, `Sync Angles & Derived`, `Test Set (Micro-Jitter)`, and `Deadband Filter`.*
 
-- **Auto-Map MMXU & MSQI (`PriMSQI`) + Browse:** Automatically detects `MMXU` attributes (prioritizing `PriMMXU` > `SecMMXU`) and `MSQI` (`SeqV`, `SeqA`, prioritizing `PriMSQI` / `PrimMSQI`; left blank if absent). Clicking **Browse** on any single phase or sequence component (`Ua`, `Uab`, `Ia`, `U1`, `I1`...) auto-infers the remaining variables in that group (`Ub/Uc`, `Ubc/Uca`, `Ib/Ic`, `U2/3U0`, `I2/3I0`).
+- **Auto-Map MMXU & Browse:** Automatically detects `MMXU` attributes (prioritizing `PriMMXU` > `SecMMXU`), or click **Browse** on one phase (e.g. `Ua`) to auto-infer the remaining phases (`Ub`, `Uc`).
 - **Presets & Bidirectional Editing (including `Angle φ`):** Pick a voltage level from **Preset** (`500 kV`, `220 kV`, `110 kV`, `22 kV`, `Secondary Test`, `Zero`), enable **Balanced 3-Phase**, **Sync Uph ↔ Ull**, and **Auto-calculate P, Q, S from U, I, cosφ**. You can also edit **`Angle φ (deg)`** directly (`-180°..+180°`, positive = Inductive `+Q`, negative = Capacitive `−Q`) to automatically recalculate `cosφ`, `Ind/Cap`, `P`, `Q`, and `S`.
 - **🎯 Realistic Test Set (Enabled by default):** Emulates a real secondary-injection test set — applies tiny per-channel calibration offsets (`±0.05%` magnitude, `±0.05°` angle), independent 3-phase Gaussian micro-noise, `±0.0015 Hz` frequency stability, automatic `Frequency → 0 Hz` on undervoltage (`Zero`), and a **200 ms RMS settling soft-ramp** (3 steps) on large step changes.
 - **🔗 Sync Angles & Derived + Sync `cVal ↔ instCVal`:** Automatically discovers and injects phasor angles (`ang.f`), per-phase power & power factor (`W/VAr/VA/PF .phsA/B/C`), neutral/residual quantities (`PhV.neut`, `A.neut`), `MSQI` symmetrical components (`SeqV/SeqA .c1/c2/c3`), `MMTR` energy counters (`TotWh`, `SupWh`, `DmdWh`, `TotVArh`, `TotVAh`), and mirrors `cVal/mag ↔ instCVal/instMag` (total derived points shown in the **`Derived`** badge).
-- **Auto-Fluctuate / Ramp & 🎚 Deadband Filter (`DB %`):** The bottom bar (defaulting to **`Test Set (Micro-Jitter)`**) periodically varies values over time to test SCADA/HMI displays without overwriting your base setpoints:
-
-![Auto-Fluctuate Modes Value vs Time Chart](images/05b_fluctuate_modes_chart.png)
-*Figure 7b: Value vs. Time characteristics of the 4 Auto-Fluctuate modes (Base = `400 A`, Amplitude = `±2%`, Interval = `2.0 s`, `DB = ±0.3%`).*
-
-| Mode | Value vs. Time Behavior | Best Testing Use Case |
-| :--- | :--- | :--- |
-| **`Test Set (Micro-Jitter)` *(Default)*** | Gaussian micro-noise (`σ = Amplitude / 3`) around the base value. Combined with **`Deadband Filter` (`DB %`)**, `instCVal` updates continuously while `cVal`/`t`/MMS `dchg` Reports only fire when crossing `±DB` (red markers). | Emulating a real secondary-injection test set, verifying SCADA display stability and relay deadband filtering. |
-| **`Random (±%)`** | Uniform random step jumps across `[-Amplitude%, +Amplitude%]` every `Interval (s)`. | Testing immediate HMI responsiveness and erratic fluctuation alarms. |
-| **`Sine Wave (±%)`** | Smooth sinusoidal oscillation between `-Amplitude%` and `+Amplitude%`. | Verifying SCADA/HMI trend charts and periodic Report continuity. |
-| **`Auto-Ramp (±%)`** | Linear triangular ramp up and down (`-Amplitude% → +Amplitude% → -Amplitude%`). | Verifying exact alarm/pickup/dropoff thresholds on SCADA/HMI. |
+- **Auto-Fluctuate / Ramp & 🎚 Deadband Filter (`DB %`):** Enable the bottom bar to periodically vary values using **`Test Set (Micro-Jitter)`**, **`Random (±%)`**, **`Sine Wave (±%)`**, or **`Auto-Ramp (±%)`** by amplitude `%` and interval `(s)`. When **`Deadband Filter`** is enabled (default `0.1%`), instantaneous values (`instCVal`/`instMag`) continue updating live, while `cVal`/`mag`, timestamp `t`, and MMS `dchg` Reports are only triggered for attributes that exceed the deadband threshold.
 
 ### 5.2. Sequence Simulator (TreeGrid Multi-Signal Timed Scenarios)
 Click **⚡ Sequence Simulator** to build multi-step protection/control test sequences in a parent/child **TreeGrid**:
@@ -176,28 +165,75 @@ Click **⚡ Sequence Simulator** to build multi-step protection/control test seq
 - **Loop & Safe Stop:** Enable **Loop** for continuous cycling. Clicking **⏹ Stop** automatically reverts all participating attributes back to `Initial Value` at a shared timestamp (`Stopped (Reverted)`).
 - **Export / Import Config:** Save and reload hierarchical scenarios (`Steps[].Signals[]`) as `.json` files.
 
+### 5.3. Logic Simulator (Conditional PLC Diagram & Multi-IED Interlocking)
+Click **🧩 Logic Simulator** (to the right of **⚡ Sequence Simulator**) to design and execute **IEC 61131-3 Function Block Diagrams (FBD)** acting like a compact PLC across all currently **Running** simulated IEDs:
+
+![Logic Simulator Window](images/06b_logic_simulator.png)
+*Figure 8b: Logic Simulator — compact Function Blocks with external `+ DA` pills, stub connectors, real-time DA value badges, `DBPOS Conv` 2-bit decoder, and live Execution Log.*
+
+#### 5.3.1. Step-by-Step Workflow
+1. **Start Simulated IEDs:** Ensure one or more IEDs are **Running** in the **Simulator** workspace, then click **🧩 Logic Simulator** (or right-click an IED in the Simulator tree → **Logic Simulator...**).
+2. **Add Function Blocks:** Click any block in the left **PLC Function Blocks** toolbox to place it on the grid-snapped canvas. Drag blocks to arrange them; use `Ctrl + MouseWheel` or **`🔍- / 100% / 🔍+`** to zoom (`50%–180%`), or load a starter layout from **`📋 Templates ▾`** (*Overcurrent Delay Trip*, *Interlock Latch*, *Threshold Alarm*).
+3. **Wire Blocks Together:** Drag from any right-side **Output** socket to any left-side **Input** socket on another block to create a smooth Bezier wire. Feedback loops (e.g., seal-in latches) are supported automatically by reading the previous scan cycle's output.
+4. **Click Directly on Any Input / Output Pin to Browse & Bind a DA:**
+   - Every bindable pin displays an external **`+ DA`** pill connected to the block by a horizontal stub line (keeping the FB compact and unobstructed).
+   - Click **`+ DA`** (or the bound DA pill) directly to open **Select DataAttribute**, choose the source/target IED from **`Target IED (Running)`**, and pick any leaf `DataAttribute`.
+   - When an Input pin receives a wire, its external `+ DA` pill hides automatically to keep the canvas clean.
+5. **Configure Pin Mapping, Constants & Parameters (Right Inspector):**
+   - Select any block to edit its **Block Label**, **Input Pins (`2–8`)** for multi-input gates, **Preset Time `PT (ms)`** for timers, **`Pulse Duration (ms)`** for `CTRL Oper`, **`Fixed EN = TRUE (Always Run)`** for `MATH` blocks, **`Step Size (±)`** for `INC/DEC`, or **Operator / Threshold / Hysteresis** for `CMP`.
+   - Select any pin to toggle **`Invert Pin Logic (Negate ●)`**, enter **`Constant Value`** (fixed numeric/boolean value when an input pin is not wired or DA-bound), set **`Active When`** (input TRUE condition, e.g., `on` or `true`), or set **`Write Value when TRUE`** / **`Write Value when FALSE`** (with `✏` pickers for `BOOLEAN`, `Dbpos`, and `Enum`).
+6. **Run PLC & Monitor Real-Time Values:**
+   - Select **`Scan (ms)`** (`20`, `50`, `100`, `200`, `500 ms`) and click **`▶ Run PLC`** (or **`⏭ Step`** for single-scan debugging, **`↻ Reset`** to clear internal timer/latch/counter states).
+   - **Live Monitoring:** Active boolean wires turn green (numeric wires turn blue), timers show `ET / PT ms` progress bars, and every external pill displays a **real-time value badge** (`on`, `off`, `true`, `false`, `450.5`, `EN = TRUE`, or `= Constant`) right next to the DA name. Every output change is recorded in **Logic Execution Log** and dispatched per IED via `NotifyDataBatchChanged` (only when values actually change).
+   - **Stop Behavior:** By default, **`⏹ Stop`** keeps current output values on the IED (like a real PLC entering STOP). Check **`Revert outputs on Stop`** if you want `Stop` to automatically restore all bound output DAs to their pre-Run values.
+   - **Save / Reload:** Use **`💾 Export Config`** and **`📂 Import Config`** to save and share `.json` logic diagrams.
+
+> **License Edition Note (`Standard` vs. `Advanced`):** Opening **Logic Simulator**, building diagrams, binding DataAttributes, loading templates, and Exporting/Importing `.json` configs are available on all editions (**Trial / Standard**). Executing **`▶ Run PLC`** and **`⏭ Step`** requires **IEDProbe Advanced** (click **`▶ Run PLC`** or the **`🔒 Standard · Upgrade to Advanced`** badge to request an Advanced key via email or paste your key to unlock immediately without restarting).
+
+#### 5.3.2. Complete Reference of All 24 Function Blocks — Pins & Behavior
+
+| Category | Block | Detailed Input & Output Pins | Behavior & Engineering Purpose |
+| :--- | :--- | :--- | :--- |
+| **Logic Gates** | **`AND`** | **In:** `IN1..INn` (2–8 Boolean inputs)<br>**Out:** `Q` (Boolean) | `Q = TRUE` only when **all** `IN1..INn` inputs are `TRUE`. Used for protection trip supervision / permissive interlocking. |
+| **Logic Gates** | **`OR`** | **In:** `IN1..INn` (2–8 Boolean inputs)<br>**Out:** `Q` (Boolean) | `Q = TRUE` when **at least one** `IN` is `TRUE`. Used for common alarms or multi-source trip initiation. |
+| **Logic Gates** | **`NOT`** | **In:** `IN` (Boolean)<br>**Out:** `Q` (Boolean) | Inverts the input boolean signal (`Q = !IN`). |
+| **Logic Gates** | **`NAND`** | **In:** `IN1..INn` (2–8 Boolean inputs)<br>**Out:** `Q` (Boolean) | Inverted AND (`Q = FALSE` only when all inputs are `TRUE`). |
+| **Logic Gates** | **`NOR`** | **In:** `IN1..INn` (2–8 Boolean inputs)<br>**Out:** `Q` (Boolean) | Inverted OR (`Q = TRUE` only when all inputs are `FALSE`). |
+| **Logic Gates** | **`XOR`** | **In:** `IN1..INn` (2–8 Boolean inputs)<br>**Out:** `Q` (Boolean) | Exclusive OR (`Q = TRUE` when an **odd** number of inputs are `TRUE`, e.g. discrepancy check). |
+| **Latches** | **`SR`** | **In:** `S1` (dominant Set), `R` (Reset)<br>**Out:** `Q1` (latched state) | **Set-dominant** flip-flop: `S1=1` sets `Q1=1` (overrides `R=1`); `R=1` resets `Q1=0` when `S1=0`; holds state when both are `0`. |
+| **Latches** | **`RS`** | **In:** `S` (Set), `R1` (dominant Reset)<br>**Out:** `Q1` (latched state) | **Reset-dominant** flip-flop: `R1=1` resets `Q1=0` (overrides `S=1`); `S=1` sets `Q1=1` when `R1=0`; ideal for safety trip lockouts. |
+| **Timers** | **`TON`** | **In:** `IN` (timer enable)<br>**Out:** `Q` (delayed output) | **On-Delay Timer:** `ET` counts up while `IN=1`; `Q=1` once `ET ≥ PT (ms)`. Resets immediately if `IN` drops before `PT`. |
+| **Timers** | **`TOF`** | **In:** `IN` (hold input)<br>**Out:** `Q` (off-delayed output) | **Off-Delay Timer:** `Q=1` immediately when `IN=1`; after `IN` drops to `0`, `Q` stays `1` for `PT (ms)` before turning `0`. |
+| **Timers** | **`TP`** | **In:** `IN` (pulse trigger)<br>**Out:** `Q` (fixed-width pulse) | **Pulse Timer:** On a rising edge `0→1` of `IN`, outputs a fixed-width `TRUE` pulse of `PT (ms)` even if `IN` drops early. |
+| **Edge & Counter** | **`R_TRIG`** | **In:** `IN` (Boolean)<br>**Out:** `Q` (1-scan pulse) | **Rising Edge Detector:** Outputs `Q = TRUE` for **1 scan cycle** on `0 → 1` transition. |
+| **Edge & Counter** | **`F_TRIG`** | **In:** `IN` (Boolean)<br>**Out:** `Q` (1-scan pulse) | **Falling Edge Detector:** Outputs `Q = TRUE` for **1 scan cycle** on `1 → 0` transition. |
+| **Edge & Stepper** | **`INC/DEC`** | **In:** `INC` (step up `+Step`), `DEC` (step down `−Step`)<br>**Out:** `DA` (`Numeric`, writes to target DataAttribute) | On each rising edge (`0→1`) of `INC`, updates `DA = DA + Step`; on each rising edge of `DEC`, updates `DA = DA − Step` (configurable `Step Size (±)`, default `1`). |
+| **Converter & Control** | **`DBPOS Conv`** | **In:** `IN` (2-bit `Dbpos`)<br>**Out:** `OPEN`, `CLOSE`, `INTERM`, `FAULTY` (4×1-bit) | Decodes a 2-bit IEC 61850 `Dbpos` signal into 4 mutually exclusive boolean outputs: **`OPEN`** (`off`/`01`), **`CLOSE`** (`on`/`10`), **`INTERM`** (`intermediate`/`00`), **`FAULTY`** (`faulty`/`11`). |
+| **Converter & Control** | **`CTRL Oper`** | **In:** `CTRL` (Control DA `CO/Oper.ctlVal` for `DPC/SPC/BSC-Tcmd`)<br>**Out:** `ON/R` (`On`/`Raise` pulse), `OFF/L` (`Off`/`Lower` pulse) | Receives MMS `Oper` events from the Simulator (`0x83` BOOL or `0x84` Tcmd) and emits a timed `TRUE` pulse for **`Pulse Duration (ms)`** (default `500 ms`) on `ON/R` or `OFF/L`. |
+| **Math** | **`ADD`** | **In:** `EN` (Enable; supports `Fixed EN = TRUE`), `IN1`, `IN2` (wire, DA, or `Constant Value`)<br>**Out:** `OUT` (`Numeric`) | Computes **`OUT = IN1 + IN2`** while `EN = TRUE`. When `EN = FALSE`, holds the previous `OUT` value. |
+| **Math** | **`SUB`** | **In:** `EN`, `IN1`, `IN2`<br>**Out:** `OUT` (`Numeric`) | Computes **`OUT = IN1 − IN2`** while `EN = TRUE`. When `EN = FALSE`, holds the previous `OUT` value. |
+| **Math** | **`MULT`** | **In:** `EN`, `IN1`, `IN2`<br>**Out:** `OUT` (`Numeric`) | Computes **`OUT = IN1 × IN2`** while `EN = TRUE`. When `EN = FALSE`, holds the previous `OUT` value. |
+| **Math** | **`DIV`** | **In:** `EN`, `IN1`, `IN2`<br>**Out:** `OUT` (`Numeric`) | Computes **`OUT = IN1 ÷ IN2`** while `EN = TRUE`. If `EN = FALSE` or `IN2 = 0` (`ERR: DIV/0`), holds the previous `OUT` value. |
+| **Compare & I/O** | **`CMP`** | **In:** `IN` (`Numeric` analog input)<br>**Out:** `Q` (Boolean) | Compares analog DA against **`Threshold`** using `>`, `>=`, `<`, `<=`, `==`, `!=` plus **`Hysteresis`** deadband. |
+| **Compare & I/O** | **`IN Signal`** | **In:** `DA` (bound source DataAttribute)<br>**Out:** `OUT` (fans out to blocks) | Reads one input `DataAttribute` (boolean, numeric, or `Dbpos`) and distributes it to multiple downstream blocks. |
+| **Compare & I/O** | **`OUT Signal`** | **In:** `IN` (logic signal)<br>**Out:** `DA` (target DataAttribute) | Writes the resulting logic/numeric value back to a target `DataAttribute` on any running IED. |
+| **Compare & I/O** | **`Manual Switch`** | **In:** None (interactive `ON/OFF` button)<br>**Out:** `OUT` (Boolean) | Interactive `ON/OFF` toggle switch on the canvas for quick manual testing or driving a `MATH` block's `EN` pin. |
+
 ---
 
-## 6. Workspace 4: Sniffer, Live GOOSE Matrix & PCAP
+## 6. Workspace 4: Analyzer, Live GOOSE Matrix & PCAP
 
-The **Sniffer** workspace captures, filters, and decodes **IEC 61850** traffic at the **ACSI** level without manual ASN.1 BER hex inspection.
+The **Analyzer** workspace captures, filters, and decodes **IEC 61850** traffic at the **ACSI** level without manual ASN.1 BER hex inspection.
 
 ### 6.1. Packet Capture & Deep ACSI Dissection
 
-![Sniffer capturing MMS TCP/102 and Layer 2 GOOSE](images/08_sniffer_acsi_details.png)
-*Figure 9: Sniffer in CAPTURING state, decoding MMS Client/Server (`CS`) and Layer 2 GOOSE (`G`) traffic with 3-part Details / Request / Response inspection.*
+![Analyzer capturing MMS TCP/102 and Layer 2 GOOSE](images/08_sniffer_acsi_details.png)
+*Figure 9: Analyzer in CAPTURING state, decoding MMS Client/Server (`CS`) and Layer 2 GOOSE (`G`) traffic with 3-part Details / Request / Response inspection.*
 
 1. **Capture Controls:** Click **▶ Start** (`● CAPTURING`), **⏸ Pause**, **⏹ Stop**, or **🗑 Clear**.
-2. **Quick Filters & Search (`Filter`):** The Sniffer toolbar provides 5 category/retransmission toggles plus a live text search box:
-
-| Filter | Badge / Color | Meaning & Usage Notes |
-| :--- | :--- | :--- |
-| **`G GOOSE`** | Green (`G`) | Shows **Layer 2 GOOSE (`EtherType 0x88B8`)** frames captured from a physical NIC or internal Virtual Bus. |
-| **`Retrans.`** | Toggle | **ON (default):** Shows periodic GOOSE heartbeats (`sqNum > 0`). **OFF:** Hides all retransmissions and isolates exact **state transitions (`stNum++`, `sqNum = 0`)** — ideal during trip/protection testing. |
-| **`R Report`** | Amber (`R`) | Shows **MMS `InformationReport`** messages from BRCBs/URCBs (`dchg`, `qchg`, `dupd`, `intg`, `GI`, and `CommandTermination`). |
-| **`CS C/S`** | Blue (`CS`) | Shows **MMS Client/Server** exchanges (`Initiate`, `GetNameList`, `Read`, `Write`, `SBOw/Operate/Cancel`, `SetRCBValues`, `Conclude`). |
-| **`! Error`** | Red (`!`) | Shows **protocol error** frames (`ServiceError`, `DataAccessError` such as `temporarily-unavailable` on RCB contention / `object-access-denied`, `RejectPDU`, BER/GOOSE decode errors). |
-| **`Search messages`** | Search box | Filters in real time across `Source`, `Destination`, `IedName`, `Description`, `AcsiService`, and `Request/Response` payloads. |
+2. **Quick Filters & Hide Retransmissions (`Retrans.`):**
+   - Category toggles: **`G GOOSE`** (green), **`R Report`** (amber), **`CS C/S`** (MMS Client/Server, blue), **`! Error`** (red).
+   - **Pro Tip:** Toggle **off `Retrans.`** to hide periodic GOOSE heartbeats (`sqNum > 0`) and isolate exact state transitions (`stNum++`, `sqNum = 0`).
 3. **`Details (ACSI Investigation)` Pane:**
    - **`Details`:** Shows `ACSI model class`, service name (`SendGOOSEMessage`, `SelectWithValue`, `Operate`, `InformationReport`), MAC/IP addresses, UTC timestamp, `Duration`, and frame size.
    - **`Request / Payload`:** Decodes `gocbRef`, `goID`, `APPID`, `stNum`, `sqNum`, `Simulation`, `ConfRev`, `TAL`, `Entries`, or MMS Report fields (`RptID`, `OptFlds`, `EntryID`, `Inclusion-bitstring`, `ReasonCode`).
@@ -209,26 +245,8 @@ Switch to the **`📡 Live GOOSE Matrix`** sub-tab to monitor GOOSE streams grou
 ![Live GOOSE Matrix Tab](images/09_sniffer_live_goose_matrix.png)
 *Figure 10: Live GOOSE Matrix monitoring streams by `gocbRef` with stNum, sqNum, TAL, Δt, Sim, Frames, and real-time anomaly alerts.*
 
-- Columns: `Status` (`OK` / `WARN` / `ERROR` / `TIMEOUT`), `gocbRef`, `APPID`, `Source MAC`, `stNum`, `sqNum`, `TAL(ms)`, `Δt`, `Sim`, `NdsCom`, `Frames`, `AllData (Live)`, and `Alerts / Warnings`.
-
-#### Reading Normal & Error States in `Live GOOSE Matrix`
-- **Normal Steady State (`OK` — Green):**
-  - `Alerts / Warnings` shows **`Healthy`** (zero historical alerts) or **`OK (prev alerts: N)`** (stream is currently healthy again after `N` previously recorded alerts).
-  - IEC 61850-8-1 rule: During steady state, `stNum` stays constant, `sqNum` increments by `+1` (`1, 2, 3...`), `Δt < TAL`, `Sim = false`, and `NdsCom = false`. On a data change, `stNum` increments by `+1` and `sqNum` resets to `0`.
-
-| Status | `Alerts / Warnings` Message | Common Root Cause & Troubleshooting |
-| :--- | :--- | :--- |
-| **`OK`** *(Green)* | `Healthy` or `OK (prev alerts: N)` | Stream is healthy and within `TAL`. If `prev alerts: N` appears, select the row to inspect past alert timestamps in the right pane. |
-| **`WARN`** *(Amber)* | `Duplicate/out-of-order sqNum (prev → cur)` | Duplicate or reordered frames (typically **RSTP/PRP** dual-path delivery or duplicate switch port-mirroring). |
-| **`WARN`** *(Amber)* | `stNum jump (prev → cur)` | `stNum` jumped by > 1 — an intermediate state-change frame was lost on the network or the relay rebooted. |
-| **`WARN`** *(Amber)* | `State change with sqNum=X (expected 0)` | `stNum` incremented without resetting `sqNum = 0` (non-compliant publisher or dropped `sqNum = 0` frame). |
-| **`WARN`** *(Amber)* | `Simulation/Test flag active` | `Simulation = true` flag is set (test-set or simulator injection; verify isolation if on a live substation LAN). |
-| **`ERROR`** *(Red)* | `Packet loss: K frame(s) missed (sqNum A → B)` | **`K` consecutive frames dropped** due to switch congestion, fiber/RJ45 link errors, misconfigured **VLAN / Multicast MAC filtering (IGMP/GMRP)**, or capture NIC overload. |
-| **`ERROR`** *(Red)* | `stNum reversal (prev → cur)` | `stNum` decreased — typically caused by **duplicate `gocbRef` / `APPID` on two IEDs** or an unexpected relay power cycle. |
-| **`ERROR`** *(Red)* | `ConfRev changed (old → new)` | **Configuration Revision** mismatch after reloading CID/SCD on the publisher without updating subscribers. |
-| **`ERROR`** *(Red)* | `NdsCom=true (Needs Commissioning)` | **`NdsCom = true`** — `GoCB` is not fully commissioned (missing valid `DatSet` or uncommissioned CID). |
-| **`ERROR`** *(Red)* | `numDatSetEntries=X != decoded=Y` | Header entry count mismatches decoded `AllData` items (truncated frame or malformed ASN.1 BER encoding). |
-| **`TIMEOUT`** *(Red)* | `TAL expired (X ms elapsed without frame)` | **`TimeAllowedToLive (TAL)`** expired with no frames received — publisher powered off, link disconnected, `GoEna` disabled, or `TAL < MaxTime`. |
+- Columns: `Status` (`OK` / `WARN`), `gocbRef`, `APPID`, `Source MAC`, `stNum`, `sqNum`, `TAL(ms)`, `Δt`, `Sim`, `NdsCom`, `Frames`, `AllData (Live)`, and `Alerts / Warnings`.
+- Automatically detects **lost `sqNum` frames**, **duplicates/out-of-order**, **`stNum` jumps/reversals**, **`ConfRev` changes**, **`NdsCom=true`**, **`Simulation=true`**, and **`TAL` timeouts**.
 
 ### 6.3. Wireshark `.pcap` Interoperability
 - **📤 Export PCAP:** Save captured traffic to standard **Libpcap (`.pcap`)** for Wireshark or commissioning reports.
@@ -240,8 +258,8 @@ Switch to the **`📡 Live GOOSE Matrix`** sub-tab to monitor GOOSE streams grou
 
 | Symptom | Common Cause | Resolution |
 | :--- | :--- | :--- |
-| **Cannot capture GOOSE from physical relays** | Layer 2 Capture Driver not installed or wrong NIC selected (e.g., Wi-Fi instead of LAN) | Install **Npcap** (with *WinPcap API-compatible Mode*) → open **⚙ Network Config** → select the `● UP` Ethernet adapter → **Stop** and **Start** Sniffer again |
+| **Cannot capture GOOSE from physical relays** | Layer 2 Capture Driver not installed or wrong NIC selected (e.g., Wi-Fi instead of LAN) | Install **Npcap** (with *WinPcap API-compatible Mode*) → open **⚙ Network Config** → select the `● UP` Ethernet adapter → **Stop** and **Start** Analyzer again |
 | **Error assigning static substation IP in Simulator** | IEDProbe is not running as Administrator | Click **Restart as Admin...** in `Select IEDs to Simulate` or `Listen IP Not Found Locally`, or use **127.0.0.1** |
-| **Sniffer table scrolls too fast with GOOSE frames** | Relays retransmit GOOSE heartbeats every 1–2s | Toggle **off `Retrans.`** on the Sniffer filter bar |
+| **Analyzer table scrolls too fast with GOOSE frames** | Relays retransmit GOOSE heartbeats every 1–2s | Toggle **off `Retrans.`** on the Analyzer filter bar |
 | **Imported Wireshark `.pcapng` shows no packets** | IEDProbe supports standard **`.pcap` (Libpcap)** format | In Wireshark choose *File → Save As* and select **Wireshark/tcpdump/... - pcap** |
 | **Browser disconnects unexpectedly from IED** | Cable disconnect or IED reboot | Badge turns `ON → OFF` (red). Once network recovers, click **`↻ Reconnect`** to restore the session without losing your tree or Activity Monitor |

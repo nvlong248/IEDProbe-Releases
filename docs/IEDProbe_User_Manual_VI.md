@@ -1,4 +1,4 @@
-# Tài liệu Hướng dẫn Sử dụng — IEDProbe (v2.0.3)
+# Tài liệu Hướng dẫn Sử dụng — IEDProbe (v2.2.0)
 
 **IEDProbe** là phần mềm kỹ thuật, thí nghiệm và mô phỏng chuẩn **IEC 61850** dành cho kỹ sư bảo vệ, tự động hóa và tích hợp SCADA/HMI tại trạm biến áp. Toàn bộ ảnh minh họa trong tài liệu này được trích xuất trực tiếp từ quá trình vận hành thực tế trên dữ liệu cấu hình trạm biến áp chuẩn IEC 61850.
 
@@ -9,8 +9,8 @@
 2. [Không gian làm việc 1: Màn hình Start](#2-không-gian-làm-việc-1-màn-hình-start)
 3. [Không gian làm việc 2: Browser & Activity Monitor](#3-không-gian-làm-việc-2-browser--activity-monitor)
 4. [Không gian làm việc 3: IED Simulator (Đơn & Đa IED)](#4-không-gian-làm-việc-3-ied-simulator-đơn--đa-ied)
-5. [Measurement Simulator & Sequence Simulator](#5-measurement-simulator--sequence-simulator)
-6. [Không gian làm việc 4: Sniffer, Live GOOSE Matrix & PCAP](#6-không-gian-làm-việc-4-sniffer-live-goose-matrix--pcap)
+5. [Measurement, Sequence & Logic Simulator](#5-measurement-sequence--logic-simulator)
+6. [Không gian làm việc 4: Analyzer, Live GOOSE Matrix & PCAP](#6-không-gian-làm-việc-4-analyzer-live-goose-matrix--pcap)
 7. [Xử lý Sự cố Thường gặp](#7-xử-lý-sự-cố-thường-gặp)
 
 ---
@@ -39,14 +39,14 @@ Khi mở IEDProbe, màn hình **Start** hiển thị toàn bộ lối tắt thao
 
 ### Các khu vực chính trên màn hình Start
 1. **Thanh điều hướng trên cùng (Top Brand Bar):**
-   - Chuyển đổi nhanh giữa 4 thẻ: **Start**, **Browser**, **Simulator**, **Sniffer**.
-   - Nút **⚙ Network Config**: Chọn card mạng vật lý dùng cho GOOSE Publisher và Sniffer.
+   - Chuyển đổi nhanh giữa 4 thẻ: **Start**, **Browser**, **Simulator**, **Analyzer**.
+   - Nút **⚙ Network Config**: Chọn card mạng vật lý dùng cho GOOSE Publisher và Analyzer.
    - Chỉ báo **Layer 2 Capture Driver: Active / Virtual Bus**: Cho biết trạng thái driver bắt gói Layer 2.
 2. **Nhóm Quick Start:**
    - **📂 Open SCL File (.icd/.cid/.scd):** Nạp file cấu hình trạm vào thẻ **Browser** để tra cứu cây dữ liệu offline hoặc kết nối nhanh.
    - **🔍 Discover / Connect IED (TCP 102):** Mở hộp thoại kết nối trực tiếp tới IED qua địa chỉ IP.
    - **▶ Simulate IED from SCL:** Nạp file `.scd`/`.cid`/`.icd` để khởi chạy giả lập IED (hỗ trợ chọn nhiều IED cùng lúc).
-   - **📡 Open Sniffer (MMS + GOOSE):** Chuyển thẳng sang thẻ phân tích gói tin.
+   - **📡 Open Analyzer (MMS + GOOSE):** Chuyển thẳng sang thẻ phân tích gói tin.
 3. **Available Devices / Network Adapters:**
    - Liệt kê các card mạng trên máy tính kèm trạng thái liên kết (`●` đang kết nối / `○` ngắt kết nối), địa chỉ IP và tốc độ đường truyền.
 4. **Recently Opened Files & IEDs:**
@@ -128,36 +128,25 @@ Nếu IP cấu hình trong file SCD chưa tồn tại trên card mạng máy tí
   - Biến `Enum` (`Mod`, `Beh`, `Health`, `dirGeneral`...): Mở danh sách chọn giá trị chuẩn theo `<EnumType>` trong SCL.
   - Biến số (`FLOAT32`, `INT32`, `INT64`, `INT128`): Nhập trực tiếp giá trị mới.
 - **Tự động phát Report & GOOSE:** Ngay khi giá trị thay đổi, Simulator tự cập nhật timestamp `t`, tăng `stNum` phát burst GOOSE và gửi `InformationReport` tới tất cả SCADA/Browser đang bật Report.
-- **Cơ chế BRCB Ring-Buffer 100 bản tin & Chống tranh chấp RCB chuẩn IEC 61850-8-1:** Mỗi instance BRCB lưu riêng **100 bản tin** gần nhất ngay cả khi client mất kết nối tạm thời và tự động phát bù khi client kết nối lại kèm `EntryID` cũ. Nếu một client khác ghi `RptEna = true` / `Resv` vào instance đang bị client khác giữ quyền (`OwnerClientId`), Simulator trả về **`DataAccessError = 2` (`temporarily-unavailable`)** để SCADA tự chuyển sang instance kế tiếp (`02`, `03`...) và ghi rõ Client ID + IP tranh chấp ra **Simulator Activity Log**.
-- **Log chi tiết mọi kết nối lỗi:** Mọi trường hợp client kết nối hoặc bắt tay TPKT/COTP/OSI/MMS thất bại đều được ghi rõ **Client ID, IP:Port và nguyên nhân lỗi** ra Simulator Activity Log.
+- **Cơ chế BRCB Ring-Buffer 100 bản tin:** Mỗi instance BRCB lưu riêng **100 bản tin** gần nhất ngay cả khi client mất kết nối tạm thời và tự động phát bù khi client kết nối lại kèm `EntryID` cũ.
 
 ---
 
-## 5. Measurement Simulator & Sequence Simulator
+## 5. Measurement, Sequence & Logic Simulator
 
-Trong thanh công cụ của thẻ **Simulator**, IEDProbe cung cấp 2 công cụ chuyên sâu để thử nghiệm đo lường 3 pha và kịch bản chuỗi sự kiện tự động.
+Trong thanh công cụ của thẻ **Simulator**, IEDProbe cung cấp 3 công cụ chuyên sâu để thử nghiệm đo lường 3 pha, kịch bản chuỗi sự kiện tự động và mô phỏng logic điều kiện kiểu PLC.
 
-### 5.1. Measurement Simulator (Mô phỏng Đo lường 3 Pha — 20 Tín hiệu)
-Bấm **📊 Measurement Simulator** để mở cửa sổ mô phỏng đồng bộ **20 đại lượng** gồm 14 tín hiệu `MMXU` (`Ua, Ub, Uc, Uab, Ubc, Uca, Ia, Ib, Ic, f, cosφ, P, Q, S`) và **6 tín hiệu thành phần đối xứng `MSQI`** (`U1, U2, 3U0, I1, I2, 3I0`):
+### 5.1. Measurement Simulator (Mô phỏng Đo lường 3 Pha)
+Bấm **📊 Measurement Simulator** để mở cửa sổ mô phỏng đồng bộ 14 đại lượng đo lường (`Ua, Ub, Uc, Uab, Ubc, Uca, Ia, Ib, Ic, f, cosφ, P, Q, S`):
 
-![Cửa sổ Measurement Simulator tự động ánh xạ các biến đo lường MMXU và MSQI](images/05_measurement_simulator.png)
-*Hình 7: Cửa sổ Measurement Simulator (v2.0.3) — tự động nhận diện 20 tín hiệu (`MMXU` + `PriMSQI`), ô nhập góc pha `Angle φ (deg)`, chế độ `Realistic Test Set`, đồng bộ biến phái sinh `Sync Angles & Derived`, mặc định `Test Set (Micro-Jitter)` và `Deadband Filter`.*
+![Cửa sổ Measurement Simulator tự động ánh xạ các biến đo lường MMXU](images/05_measurement_simulator.png)
+*Hình 7: Cửa sổ Measurement Simulator (v2.0.2) — tự động nhận diện biến đo lường `MMXU`, ô nhập góc pha `Angle φ (deg)`, chế độ `Realistic Test Set`, đồng bộ biến phái sinh `Sync Angles & Derived`, `Test Set (Micro-Jitter)` và `Deadband Filter`.*
 
-- **Auto-Map MMXU & MSQI (`PriMSQI`) + Browse:** Tự động nhận diện các biến đo lường `MMXU` (ưu tiên `PriMMXU` > `SecMMXU`) và `MSQI` (`SeqV`, `SeqA`, ưu tiên `PriMSQI` / `PrimMSQI`; để trống nếu IED không có). Khi bấm **Browse** chọn 1 pha hoặc 1 thành phần bất kỳ (`Ua`, `Uab`, `Ia`, `U1`, `I1`...), phần mềm tự suy luận nốt các biến còn lại trong nhóm (`Ub/Uc`, `Ubc/Uca`, `Ib/Ic`, `U2/3U0`, `I2/3I0`).
+- **Auto-Map MMXU & Browse:** Tự động nhận diện các biến đo lường `MMXU` trong IED (ưu tiên `PriMMXU` > `SecMMXU`), hoặc bấm **Browse** ở một pha bất kỳ (ví dụ `Ua`) để phần mềm tự suy luận nốt các pha còn lại (`Ub`, `Uc`).
 - **Preset & Nhập liệu hai chiều (bao gồm `Angle φ`):** Chọn nhanh cấp điện áp mẫu tại ô **Preset** (ví dụ `220 kV`, `110 kV`, `22 kV`), bật **Balanced 3-Phase**, **Sync Uph ↔ Ull** và **Auto-calculate P, Q, S from U, I, cosφ**. Đặc biệt, có thể nhập trực tiếp góc pha tại ô **`Angle φ (deg)`** (`-180°..+180°`, dương = cảm kháng `+Q`, âm = dung kháng `−Q`) để phần mềm tự tính ngược `cosφ`, `Ind/Cap` và `P, Q, S`.
 - **🎯 Realistic Test Set (Mặc định bật):** Mô phỏng sát hành vi bơm bằng hợp bộ thử nghiệm thật — tự động thêm offset hiệu chuẩn cực nhỏ theo từng kênh (`±0.05%` biên độ, `±0.05°` góc pha), nhiễu Gaussian độc lập 3 pha, ổn định tần số `±0.0015 Hz`, tự đưa `Frequency → 0 Hz` khi mất áp (`Zero`), và cửa sổ **Soft-Ramp 200 ms** (3 bước quá độ RMS) khi thay đổi giá trị đột ngột.
 - **🔗 Sync Angles & Derived + Sync `cVal ↔ instCVal`:** Tự động dò và bơm đồng bộ góc pha (`ang.f`), công suất & hệ số công suất từng pha (`W/VAr/VA/PF .phsA/B/C`), trung tính (`PhV.neut`, `A.neut`), thành phần đối xứng `MSQI` (`SeqV/SeqA .c1/c2/c3`), tích lũy điện năng `MMTR` (`TotWh`, `SupWh`, `DmdWh`, `TotVArh`, `TotVAh`), và đồng bộ song song `cVal/mag ↔ instCVal/instMag` (hiển thị số biến phái sinh ở badge **`Derived`**).
-- **Auto-Fluctuate / Ramp & 🎚 Deadband Filter (`DB %`):** Thanh dưới cùng (mặc định **`Test Set (Micro-Jitter)`**) cho phép tự động biến thiên giá trị theo thời gian để kiểm tra SCADA/HMI mà không làm thay đổi giá trị gốc trên giao diện:
-
-![Đồ thị Giá trị - Thời gian của 4 chế độ Auto-Fluctuate trong Measurement Simulator](images/05b_fluctuate_modes_chart.png)
-*Hình 7b: Minh họa đường đặc tính Giá trị – Thời gian của 4 chế độ Auto-Fluctuate (giá trị đặt `400 A`, biên độ `±2%`, chu kỳ `2.0 s`, `DB = ±0.3%`).*
-
-| Chế độ (`Mode`) | Quy luật biến thiên (Giá trị – Thời gian) | Mục đích thử nghiệm phù hợp |
-| :--- | :--- | :--- |
-| **`Test Set (Micro-Jitter)` *(Mặc định)*** | Nhiễu phân phối chuẩn Gaussian (`σ = Amplitude / 3`) quanh giá trị đặt. Kết hợp **`Deadband Filter` (`DB %`)**, `instCVal` cập nhật liên tục nhưng `cVal`/`t`/Report `dchg` chỉ bắn khi vượt ngưỡng `±DB` (điểm đỏ trên đồ thị). | Giả lập sát tín hiệu bơm từ hợp bộ thật, kiểm tra độ ổn định hiển thị SCADA và lọc nhiễu deadband của rơ-le. |
-| **`Random (±%)`** | Nhảy bậc ngẫu nhiên phân phối đều trong dải `[-Amplitude%, +Amplitude%]` sau mỗi chu kỳ `Interval (s)`. | Kiểm tra khả năng đáp ứng tức thời của màn hình HMI và cảnh báo dao động bất thường. |
-| **`Sine Wave (±%)`** | Dao động điều hòa hình sin mượt từ `-Amplitude%` lên `+Amplitude%` qua các bước đều. | Kiểm tra đồ thị xu hướng (Trend Chart) trên SCADA/HMI và tính liên tục của Report theo chu kỳ. |
-| **`Auto-Ramp (±%)`** | Tăng/giảm tuyến tính dạng tam giác (`-Amplitude% → +Amplitude% → -Amplitude%`). | Kiểm tra chính xác **ngưỡng tác động / ngưỡng cảnh báo** (High/Low Alarm, Overload Pick-up/Drop-off) trên SCADA. |
+- **Auto-Fluctuate / Ramp & 🎚 Deadband Filter (`DB %`):** Tick chọn ở thanh dưới cùng để tự động biến thiên giá trị theo chế độ **`Test Set (Micro-Jitter)`**, **`Random (±%)`**, **`Sine Wave (±%)`** hoặc **`Auto-Ramp (±%)`** theo biên độ `%` và chu kỳ giây `(s)`. Khi bật **`Deadband Filter`** (mặc định `0.1%`), giá trị tức thời (`instCVal`/`instMag`) vẫn biến thiên liên tục, nhưng chỉ những biến vượt ngưỡng deadband mới cập nhật `cVal`/`mag`, làm mới timestamp `t` và phát MMS Report `dchg` lẻ tẻ như rơ-le thật.
 - Bấm **▶ Apply Values to Simulator** (hoặc bật **Live Auto-Apply**) để đẩy toàn bộ 14 giá trị thành một gói cập nhật duy nhất.
 
 ### 5.2. Sequence Simulator (Mô phỏng Kịch bản Chuỗi TreeGrid)
@@ -177,28 +166,75 @@ Bấm **⚡ Sequence Simulator** để tạo chuỗi sự kiện đóng/cắt ho
 - **Loop & Stop an toàn:** Tick **Loop** để chạy lặp vòng tròn. Khi bấm **⏹ Stop**, toàn bộ biến tham gia kịch bản tự động hoàn nguyên về `Initial Value` tại cùng 1 mốc thời gian (cột Status báo `Stopped (Reverted)`).
 - **Export / Import Config:** Lưu và nạp kịch bản phân cấp (`Steps[].Signals[]`) ra file `.json` để tái sử dụng cho các đợt thí nghiệm sau.
 
+### 5.3. Logic Simulator (Mô phỏng Mạch Logic PLC & Liên động Đa IED)
+Bấm **🧩 Logic Simulator** (nằm bên phải nút **⚡ Sequence Simulator**) để thiết kế và chạy **sơ đồ khối hàm FBD chuẩn IEC 61131-3** hoạt động như một PLC thu nhỏ trên toàn bộ các IED đang **Running** trong Simulator:
+
+![Cửa sổ Logic Simulator](images/06b_logic_simulator.png)
+*Hình 8b: Cửa sổ Logic Simulator — các khối FB gọn gàng với thẻ `+ DA` và badge giá trị thời gian thực đặt bên ngoài khối, bộ giải mã `DBPOS Conv` 2-bit→4×1-bit và nhật ký thực thi trực tiếp.*
+
+#### 5.3.1. Quy trình sử dụng chi tiết
+1. **Khởi chạy IED giả lập:** Đảm bảo có ít nhất 1 IED đang ở trạng thái **Running** trong thẻ **Simulator**, sau đó bấm **🧩 Logic Simulator** (hoặc chuột phải lên node IED → **Logic Simulator...**).
+2. **Thêm & Sắp xếp khối FB:** Bấm chọn khối trong bảng **PLC Function Blocks** bên trái để đặt lên vùng vẽ (tự động bám lưới). Kéo thả để di chuyển khối; dùng `Ctrl + Cuộn chuột` hoặc **`🔍- / 100% / 🔍+`** để thu phóng (`50%–180%`), hoặc nạp nhanh mạch mẫu từ **`📋 Templates ▾`** (*Overcurrent Delay Trip*, *Interlock Latch*, *Threshold Alarm*).
+3. **Nối dây giữa các khối:** Kéo từ chấm tròn **Output** (bên phải khối nguồn) sang chấm tròn **Input** (bên trái khối đích) để vẽ đường cong Bezier. Hệ thống hỗ trợ **vòng lặp hồi tiếp (feedback loop)** như mạch tự giữ bằng cách đọc giá trị đầu ra của chu kỳ quét trước.
+4. **Click trực tiếp vào chân Input / Output để Browse & Gán DA:**
+   - Mọi chân hỗ trợ gán biến đều có thẻ **`+ DA`** đặt **bên ngoài** khối FB và nối với chân bằng đoạn nối ngang (giúp khối FB luôn gọn gàng, không bị che khuất).
+   - Click trực tiếp vào nút **`+ DA`** (hoặc thẻ DA đã gán) để mở hộp thoại **Select DataAttribute**, chọn IED nguồn/đích tại **`Target IED (Running)`** (chỉ liệt kê các IED đang chạy) và chọn bất kỳ `DataAttribute` lá nào.
+   - Khi một chân Input đã được nối dây từ khối khác, thẻ `+ DA` của chân đó tự động ẩn để sơ đồ sạch sẽ.
+5. **Cấu hình tham số, Hằng số & Ánh xạ giá trị (Bảng Properties bên phải):**
+   - Chọn một khối để chỉnh **`Block Label`**, **`Input Pins (2–8)`** cho các cổng logic nhiều ngõ vào, **`Preset Time PT (ms)`** cho Timer, **`Pulse Duration (ms)`** cho `CTRL Oper`, **`Fixed EN = TRUE (Always Run)`** cho nhóm `MATH`, **`Step Size (±)`** cho `INC/DEC`, hoặc **`Operator / Threshold / Hysteresis`** cho khối so sánh `CMP`.
+   - Chọn một chân để bật/tắt **`Invert Pin Logic (Negate ●)`**, nhập **`Constant Value`** (hằng số cho chân Input khi không nối dây/DA), đặt **`Active When`** (điều kiện `TRUE` của ngõ vào, ví dụ `on` hoặc `true`), hoặc đặt **`Write Value when TRUE`** / **`Write Value when FALSE`** (có nút `✏` chọn nhanh cho `BOOLEAN`, `Dbpos`, `Enum`).
+6. **Chạy PLC & Giám sát giá trị thời gian thực:**
+   - Chọn chu kỳ quét **`Scan (ms)`** (`20`, `50`, `100`, `200`, `500 ms`) rồi bấm **`▶ Run PLC`** (hoặc **`⏭ Step`** để chạy từng 1 chu kỳ quét, **`↻ Reset`** để xóa trạng thái timer/latch/counter).
+   - **Giám sát trực tiếp (Live Monitoring):** Dây nối có tín hiệu `TRUE` chuyển xanh lá (dây `Numeric` màu xanh dương), Timer hiển thị thanh tiến trình `ET / PT ms`, và mọi thẻ bên ngoài hiển thị **badge giá trị thời gian thực** (`on`, `off`, `true`, `false`, `450.5`, `EN = TRUE` hoặc `= Constant`) ngay bên cạnh tên DA. Mọi thay đổi ngõ ra được ghi vào **Logic Execution Log** và đẩy theo lô về từng IED qua `NotifyDataBatchChanged` (chỉ ghi khi giá trị thực sự thay đổi).
+   - **Hành vi khi Stop:** Mặc định, **`⏹ Stop`** giữ nguyên giá trị ngõ ra hiện tại trên IED (giống PLC chuyển sang STOP). Tick **`Revert outputs on Stop`** nếu muốn tự động trả các DA ngõ ra về giá trị ban đầu trước khi Run.
+   - **Lưu / Nạp sơ đồ:** Dùng **`💾 Export Config`** và **`📂 Import Config`** để lưu/nạp sơ đồ `.json`.
+
+> **Lưu ý về phân hạng bản quyền (`Standard` vs. `Advanced`):** Ở bản **Trial / Standard**, người dùng vẫn mở được **Logic Simulator**, thiết kế mạch, nối dây, browse/gán DA, dùng Templates và Export/Import `.json` bình thường. Khi bấm **`▶ Run PLC`** hoặc **`⏭ Step`**, phần mềm yêu cầu nâng cấp lên gói **IEDProbe Advanced** (hộp thoại nâng cấp cho phép gửi email yêu cầu cấp key hoặc dán key `Advanced` để mở khóa tức thì không cần khởi động lại ứng dụng).
+
+#### 5.3.2. Ý nghĩa & Chi tiết từng chân Input / Output của 24 khối FB
+
+| Nhóm | Khối | Chi tiết từng chân Input / Output | Tác dụng & Hành vi kỹ thuật |
+| :--- | :--- | :--- | :--- |
+| **Logic Gates** | **`AND`** | **In:** `IN1..INn` (2–8 chân Boolean)<br>**Out:** `Q` (Boolean) | `Q = TRUE` chỉ khi **tất cả** chân `IN1..INn` đều `TRUE`. Dùng cho điều kiện cắt liên động / cho phép thao tác. |
+| **Logic Gates** | **`OR`** | **In:** `IN1..INn` (2–8 chân Boolean)<br>**Out:** `Q` (Boolean) | `Q = TRUE` khi có **ít nhất 1** chân `IN` bằng `TRUE`. Dùng gom cảnh báo chung hoặc khởi động cắt từ nhiều bảo vệ. |
+| **Logic Gates** | **`NOT`** | **In:** `IN` (Boolean)<br>**Out:** `Q` (Boolean) | Đảo trạng thái logic ngõ vào (`Q = !IN`). |
+| **Logic Gates** | **`NAND`** | **In:** `IN1..INn` (2–8 chân Boolean)<br>**Out:** `Q` (Boolean) | Đảo của AND (`Q = FALSE` chỉ khi tất cả `IN` đều `TRUE`). |
+| **Logic Gates** | **`NOR`** | **In:** `IN1..INn` (2–8 chân Boolean)<br>**Out:** `Q` (Boolean) | Đảo của OR (`Q = TRUE` chỉ khi tất cả `IN` đều `FALSE`). |
+| **Logic Gates** | **`XOR`** | **In:** `IN1..INn` (2–8 chân Boolean)<br>**Out:** `Q` (Boolean) | Exclusive OR (`Q = TRUE` khi số lượng `IN = TRUE` là số lẻ, dùng kiểm tra sai khác trạng thái). |
+| **Latches** | **`SR`** | **In:** `S1` (Set ưu tiên), `R` (Reset)<br>**Out:** `Q1` (trạng thái nhớ) | Flip-Flop **ưu tiên Set**: `S1=1` đặt `Q1=1` (thắng cả khi `R=1`); `R=1` xóa `Q1=0` khi `S1=0`; giữ nguyên khi cả hai bằng `0`. |
+| **Latches** | **`RS`** | **In:** `S` (Set), `R1` (Reset ưu tiên)<br>**Out:** `Q1` (trạng thái nhớ) | Flip-Flop **ưu tiên Reset**: `R1=1` xóa `Q1=0` (thắng cả khi `S=1`); `S=1` đặt `Q1=1` khi `R1=0` (khóa liên động an toàn / lockout). |
+| **Timers** | **`TON`** | **In:** `IN` (kích hoạt đếm)<br>**Out:** `Q` (ngõ ra trễ) | **On-Delay Timer (Trễ đóng):** `ET` tăng khi `IN=1`; `Q=1` khi `ET ≥ PT (ms)`. Nếu `IN` về `0` trước `PT`, `ET` và `Q` reset ngay về `0`. |
+| **Timers** | **`TOF`** | **In:** `IN` (tín hiệu duy trì)<br>**Out:** `Q` (ngõ ra kéo dài) | **Off-Delay Timer (Trễ cắt):** `Q=1` ngay khi `IN=1`; khi `IN` về `0`, `Q` giữ `1` thêm `PT (ms)` rồi mới về `0`. |
+| **Timers** | **`TP`** | **In:** `IN` (sườn kích xung)<br>**Out:** `Q` (xung độ rộng cố định) | **Pulse Timer (Tạo xung chuẩn):** Sườn lên `0→1` của `IN` tạo xung `Q=1` đúng `PT (ms)` bất kể `IN` về `0` sớm. |
+| **Edge & Counter** | **`R_TRIG`** | **In:** `IN` (Boolean)<br>**Out:** `Q` (xung 1 scan) | **Phát hiện sườn lên:** Xuất `Q = TRUE` trong đúng **1 chu kỳ quét** khi `IN` chuyển `0 → 1`. |
+| **Edge & Counter** | **`F_TRIG`** | **In:** `IN` (Boolean)<br>**Out:** `Q` (xung 1 scan) | **Phát hiện sườn xuống:** Xuất `Q = TRUE` trong đúng **1 chu kỳ quét** khi `IN` chuyển `1 → 0`. |
+| **Edge & Stepper** | **`INC/DEC`** | **In:** `INC` (tăng `+Step`), `DEC` (giảm `−Step`)<br>**Out:** `DA` (`Numeric`, ghi ra DataAttribute đích) | Tại mỗi sườn lên (`0→1`) của `INC`, thực hiện `DA = DA + Step`; tại sườn lên của `DEC`, thực hiện `DA = DA − Step` (cấu hình `Step Size (±)`, mặc định `1`). |
+| **Converter & Control** | **`DBPOS Conv`** | **In:** `IN` (2-bit `Dbpos`)<br>**Out:** `OPEN`, `CLOSE`, `INTERM`, `FAULTY` (4 chân 1-bit) | Giải mã biến 2-bit `Dbpos` chuẩn IEC 61850 thành 4 đầu ra 1-bit độc lập: **`OPEN`** (`off`/`01`), **`CLOSE`** (`on`/`10`), **`INTERM`** (`intermediate`/`00`), **`FAULTY`** (`faulty`/`11`). |
+| **Converter & Control** | **`CTRL Oper`** | **In:** `CTRL` (Control DA `CO/Oper.ctlVal` của `DPC/SPC/BSC-Tcmd`)<br>**Out:** `ON/R` (xung `On`/`Raise`), `OFF/L` (xung `Off`/`Lower`) | Nhận sự kiện MMS `Oper` từ Simulator (`0x83` BOOL hoặc `0x84` Tcmd) và phát xung `TRUE` theo **`Pulse Duration (ms)`** (mặc định `500 ms`) lên chân `ON/R` hoặc `OFF/L`. |
+| **Math** | **`ADD`** | **In:** `EN` (cho phép tính; có `Fixed EN = TRUE`), `IN1`, `IN2` (nối dây, DA hoặc `Constant Value`)<br>**Out:** `OUT` (`Numeric`) | Thực hiện phép cộng **`OUT = IN1 + IN2`** khi `EN = TRUE`. Khi `EN = FALSE`, giữ nguyên giá trị `OUT` trước đó. |
+| **Math** | **`SUB`** | **In:** `EN`, `IN1`, `IN2`<br>**Out:** `OUT` (`Numeric`) | Thực hiện phép trừ **`OUT = IN1 − IN2`** khi `EN = TRUE`. Khi `EN = FALSE`, giữ nguyên giá trị `OUT` trước đó. |
+| **Math** | **`MULT`** | **In:** `EN`, `IN1`, `IN2`<br>**Out:** `OUT` (`Numeric`) | Thực hiện phép nhân **`OUT = IN1 × IN2`** khi `EN = TRUE`. Khi `EN = FALSE`, giữ nguyên giá trị `OUT` trước đó. |
+| **Math** | **`DIV`** | **In:** `EN`, `IN1`, `IN2`<br>**Out:** `OUT` (`Numeric`) | Thực hiện phép chia **`OUT = IN1 ÷ IN2`** khi `EN = TRUE`. Nếu `EN = FALSE` hoặc `IN2 = 0` (`ERR: DIV/0`), giữ nguyên giá trị `OUT` trước đó. |
+| **Compare & I/O** | **`CMP`** | **In:** `IN` (`Numeric`)<br>**Out:** `Q` (Boolean) | So sánh DA đo lường với **`Threshold`** theo phép toán `>`, `>=`, `<`, `<=`, `==`, `!=` kèm vùng trễ **`Hysteresis`**. |
+| **Compare & I/O** | **`IN Signal`** | **In:** `DA` (gán DataAttribute nguồn)<br>**Out:** `OUT` (rẽ nhánh) | Đọc 1 `DataAttribute` đầu vào (boolean, số hoặc `Dbpos`) để phân phối tới nhiều khối logic phía sau. |
+| **Compare & I/O** | **`OUT Signal`** | **In:** `IN` (tín hiệu logic)<br>**Out:** `DA` (DataAttribute đích) | Ghi kết quả logic/số cuối cùng ra một `DataAttribute` trên IED đang chạy. |
+| **Compare & I/O** | **`Manual Switch`** | **In:** Không có (nút `ON/OFF` trên thẻ)<br>**Out:** `OUT` (Boolean) | Công tắc bật/tắt `ON/OFF` trực tiếp trên sơ đồ để kích thử nhanh mạch logic hoặc nối vào chân `EN` của khối `MATH`. |
+
 ---
 
-## 6. Không gian làm việc 4: Sniffer, Live GOOSE Matrix & PCAP
+## 6. Không gian làm việc 4: Analyzer, Live GOOSE Matrix & PCAP
 
-Thẻ **Sniffer** giúp bắt, lọc và giải mã toàn bộ lưu lượng **IEC 61850** ở mức **ACSI** mà không cần đọc mã hex ASN.1 BER thủ công.
+Thẻ **Analyzer** giúp bắt, lọc và giải mã toàn bộ lưu lượng **IEC 61850** ở mức **ACSI** mà không cần đọc mã hex ASN.1 BER thủ công.
 
 ### 6.1. Bắt gói tin & Giải mã ACSI Investigation
 
-![Thẻ Sniffer bắt đồng thời gói MMS TCP/102 và GOOSE Layer 2](images/08_sniffer_acsi_details.png)
-*Hình 9: Thẻ Sniffer đang ở trạng thái CAPTURING, bắt đồng thời lưu lượng MMS Client/Server (`CS`) trên IP thực và luồng GOOSE (`G`), kèm giải mã 3 phần Details / Request / Response.*
+![Thẻ Analyzer bắt đồng thời gói MMS TCP/102 và GOOSE Layer 2](images/08_sniffer_acsi_details.png)
+*Hình 9: Thẻ Analyzer đang ở trạng thái CAPTURING, bắt đồng thời lưu lượng MMS Client/Server (`CS`) trên IP thực và luồng GOOSE (`G`), kèm giải mã 3 phần Details / Request / Response.*
 
 1. **Điều khiển phiên bắt gói:** Bấm **▶ Start** để bắt đầu (`● CAPTURING`), **⏸ Pause** để tạm dừng hiển thị khi muốn đọc kỹ, **⏹ Stop** để dừng, **🗑 Clear** để xóa sạch bảng trước mỗi lần thử nghiệm mới.
-2. **Bộ lọc nhanh & Tìm kiếm (`Filter`):** Thanh công cụ phía trên bảng Sniffer cung cấp 5 nút bật/tắt theo loại bản tin và 1 ô tìm kiếm văn bản:
-
-| Bộ lọc | Màu / Ký hiệu | Ý nghĩa & Lưu ý sử dụng |
-| :--- | :--- | :--- |
-| **`G GOOSE`** | Xanh lá (`G`) | Hiển thị các gói tin **Layer 2 GOOSE (`EtherType 0x88B8`)** thu từ card mạng vật lý hoặc Virtual Bus nội bộ. |
-| **`Retrans.`** | Nút gạt | **Bật (mặc định):** Hiện cả gói GOOSE lặp lại định kỳ (`sqNum > 0`). **Tắt:** Ẩn toàn bộ gói heartbeat lặp lại, chỉ giữ lại đúng khoảnh khắc **GOOSE vừa đổi trạng thái (`stNum++`, `sqNum = 0`)** — cực kỳ hữu ích khi thử nghiệm cắt bảo vệ/trip. |
-| **`R Report`** | Vàng cam (`R`) | Hiển thị các bản tin **MMS `InformationReport`** từ BRCB/URCB (`dchg`, `qchg`, `dupd`, `intg`, `GI`, và `CommandTermination`). |
-| **`CS C/S`** | Xanh dương (`CS`) | Hiển thị lưu lượng **MMS Client/Server** (`Initiate`, `GetNameList`, `Read`, `Write`, `SBOw/Operate/Cancel`, `SetRCBValues`, `Conclude`). |
-| **`! Error`** | Đỏ (`!`) | Hiển thị các gói **lỗi giao thức** (`ServiceError`, `DataAccessError` như `temporarily-unavailable` khi tranh chấp RCB / `object-access-denied`, `RejectPDU`, lỗi giải mã BER/GOOSE). |
-| **`Search messages`** | Ô tìm kiếm | Lọc tức thì theo chuỗi bất kỳ xuất hiện trong `Source`, `Destination`, `IedName`, `Description`, `AcsiService` hoặc `Request/Response`. |
+2. **Bộ lọc nhanh & Ẩn gói GOOSE lặp lại (`Retrans.`):**
+   - Các nút phân loại: **`G GOOSE`** (xanh lá), **`R Report`** (vàng cam), **`CS C/S`** (MMS Client/Server, xanh dương), **`! Error`** (lỗi giao thức, đỏ).
+   - **Mẹo quan trọng:** Rơ-le thật phát lặp lại gói GOOSE mỗi 1–2 giây làm trôi màn hình. Hãy bấm **tắt nút `Retrans.`** để Analyzer ẩn toàn bộ gói lặp lại (`sqNum > 0`), chỉ giữ lại đúng thời điểm **GOOSE vừa đổi trạng thái (`stNum` tăng, `sqNum = 0`)**.
 3. **Khung `Details (ACSI Investigation)` bên phải:**
    - **`Details`:** Hiển thị `ACSI model class` (`GSSE / GOOSE`, `CONTROL`, `REPORT`, `DATA`), tên dịch vụ (`SendGOOSEMessage`, `SelectWithValue`, `Operate`, `InformationReport`), địa chỉ MAC/IP, thời gian UTC, độ trễ `Duration` và kích thước frame.
    - **`Request / Payload`:** Giải mã toàn bộ thông số (`gocbRef`, `goID`, `APPID`, `stNum`, `sqNum`, `Simulation`, `ConfRev`, `TAL`, `Entries`, hoặc `RptID`, `OptFlds`, `EntryID`, `Inclusion-bitstring`, `ReasonCode` đối với MMS Report).
@@ -210,26 +246,8 @@ Chuyển sang tab phụ **`📡 Live GOOSE Matrix`** để theo dõi trạng th�
 ![Tab Live GOOSE Matrix giám sát luồng GOOSE thời gian thực](images/09_sniffer_live_goose_matrix.png)
 *Hình 10: Tab Live GOOSE Matrix giám sát luồng GOOSE theo `gocbRef` với stNum, sqNum, TAL, Δt, Sim, Frames và cảnh báo bất thường.*
 
-- Hiển thị các cột: `Status` (`OK` / `WARN` / `ERROR` / `TIMEOUT`), `gocbRef`, `APPID`, `Source MAC`, `stNum`, `sqNum`, `TAL(ms)`, `Δt`, `Sim`, `NdsCom`, `Frames`, `AllData (Live)` và `Alerts / Warnings`.
-
-#### Cách đọc trạng thái bình thường và các trạng thái lỗi trong `Live GOOSE Matrix`
-- **Trạng thái bình thường (`OK` — màu xanh lá):**
-  - Cột `Alerts / Warnings` hiển thị **`Healthy`** (chưa từng có lỗi) hoặc **`OK (prev alerts: N)`** (luồng hiện tại đã ổn định trở lại nhưng trước đó từng ghi nhận `N` cảnh báo trong lịch sử).
-  - Quy luật chuẩn IEC 61850-8-1: Khi không có sự kiện đổi trạng thái, `stNum` giữ nguyên, `sqNum` tăng đều `+1` (`1, 2, 3...`), `Δt < TAL`, `Sim = false`, `NdsCom = false`. Khi có sự kiện đổi trạng thái, `stNum` tăng `+1` và `sqNum` reset về `0`.
-
-| Trạng thái (`Status`) | Thông báo trong `Alerts / Warnings` | Nguyên nhân phổ biến & Cách xử lý |
-| :--- | :--- | :--- |
-| **`OK`** *(Xanh lá)* | `Healthy` hoặc `OK (prev alerts: N)` | Luồng GOOSE hoạt động bình thường đúng chu kỳ. Nếu có `prev alerts: N`, click vào dòng để xem lại lịch sử cảnh báo bên khung phải. |
-| **`WARN`** *(Vàng cam)* | `Duplicate/out-of-order sqNum (prev → cur)` | Trùng hoặc đảo thứ tự gói (thường do **STP/RSTP/PRP** gửi lặp 2 đường hoặc port-mirroring bị trùng port). |
-| **`WARN`** *(Vàng cam)* | `stNum jump (prev → cur)` | `stNum` nhảy cóc hơn 1 đơn vị — mất đúng gói đổi trạng thái trung gian trên mạng hoặc rơ-le vừa khởi động lại. |
-| **`WARN`** *(Vàng cam)* | `State change with sqNum=X (expected 0)` | Thiết bị phát tăng `stNum` nhưng không reset `sqNum = 0` (vi phạm quy chuẩn IEC 61850-8-1 hoặc mất gói `sqNum = 0`). |
-| **`WARN`** *(Vàng cam)* | `Simulation/Test flag active` | Cờ `Simulation = true` đang bật (rơ-le hoặc hợp bộ đang phát gói GOOSE thử nghiệm, cần cẩn trọng nếu chạy trên mạng trạm đang vận hành). |
-| **`ERROR`** *(Đỏ)* | `Packet loss: K frame(s) missed (sqNum A → B)` | **Mất `K` gói GOOSE liên tiếp** do nghẽn Switch, lỗi cáp quang/RJ45, sai cấu hình **VLAN / Multicast MAC filtering (IGMP/GMRP)** hoặc CPU máy bắt gói quá tải. |
-| **`ERROR`** *(Đỏ)* | `stNum reversal (prev → cur)` | `stNum` bị quay ngược về số nhỏ hơn (thường do **trùng `gocbRef` / `APPID` giữa 2 IED**, hoặc IED bị reset nguồn đột ngột). |
-| **`ERROR`** *(Đỏ)* | `ConfRev changed (old → new)` | Thay đổi **Configuration Revision** do nạp lại file CID/SCD không đồng bộ giữa IED phát và các IED nhận. |
-| **`ERROR`** *(Đỏ)* | `NdsCom=true (Needs Commissioning)` | Bit **`NdsCom = true`** — `GoCB` chưa được cấu hình đầy đủ (thiếu `DatSet` hợp lệ hoặc chưa commission trong file CID). |
-| **`ERROR`** *(Đỏ)* | `numDatSetEntries=X != decoded=Y` | Số lượng phần tử khai báo trong header GOOSE lệch với dữ liệu `AllData` thực tế (gói tin bị cắt cụt hoặc sai cấu trúc ASN.1 BER). |
-| **`TIMEOUT`** *(Đỏ)* | `TAL expired (X ms elapsed without frame)` | Quá thời hạn **`TimeAllowedToLive (TAL)`** mà không nhận được gói tin nào — mất nguồn IED phát, đứt cáp mạng, tắt `GoEna`, hoặc `TAL` cấu hình nhỏ hơn chu kỳ `MaxTime`. |
+- Hiển thị các cột: `Status` (`OK` / `WARN`), `gocbRef`, `APPID`, `Source MAC`, `stNum`, `sqNum`, `TAL(ms)`, `Δt`, `Sim`, `NdsCom`, `Frames`, `AllData (Live)` và `Alerts / Warnings`.
+- Tự động phát hiện và cảnh báo tức thì các lỗi: **mất gói `sqNum`**, **trùng/sai thứ tự gói**, **đảo ngược/nhảy `stNum`**, **thay đổi `ConfRev`**, **`NdsCom=true`**, **`Simulation=true`**, hoặc **quá hạn `TAL` timeout**.
 
 ### 6.3. Liên thông file `.pcap` với Wireshark
 - **📤 Export PCAP:** Lưu toàn bộ lưu lượng đã bắt ra file `.pcap` chuẩn **Libpcap (`0xA1B2C3D4`)** để mở kiểm tra trên Wireshark hoặc đính kèm hồ sơ thí nghiệm.
@@ -241,8 +259,8 @@ Chuyển sang tab phụ **`📡 Live GOOSE Matrix`** để theo dõi trạng th�
 
 | Hiện tượng | Nguyên nhân phổ biến | Cách khắc phục |
 | :--- | :--- | :--- |
-| **Không bắt được gói GOOSE từ rơ-le thật bên ngoài** | Máy chưa cài Layer 2 Capture Driver hoặc chọn nhầm card Wi-Fi thay vì card Ethernet cắm dây LAN trạm | Cài đặt **Layer 2 Capture Driver** (tích chế độ *WiLayer 2 Capture Driver API-compatible*) → vào **⚙ Network Config** chọn đúng card Ethernet đang `● UP` → bấm **⏹ Stop** rồi **▶ Start** lại ở thẻ Sniffer |
+| **Không bắt được gói GOOSE từ rơ-le thật bên ngoài** | Máy chưa cài Layer 2 Capture Driver hoặc chọn nhầm card Wi-Fi thay vì card Ethernet cắm dây LAN trạm | Cài đặt **Layer 2 Capture Driver** (tích chế độ *WiLayer 2 Capture Driver API-compatible*) → vào **⚙ Network Config** chọn đúng card Ethernet đang `● UP` → bấm **⏹ Stop** rồi **▶ Start** lại ở thẻ Analyzer |
 | **Báo lỗi khi gán IP tĩnh trạm cho Simulator** | Chưa chạy IEDProbe với quyền Administrator | Trong hộp thoại `Select IEDs to Simulate` hoặc `Listen IP Not Found Locally`, bấm **Restart as Admin...** (hoặc chọn tạm **Use 127.0.0.1**) |
-| **Bảng Sniffer trôi quá nhanh toàn gói GOOSE** | Rơ-le phát heartbeat GOOSE lặp lại định kỳ mỗi 1–2s | Bấm tắt nút **`Retrans.`** trên thanh Filter để ẩn gói lặp lại |
+| **Bảng Analyzer trôi quá nhanh toàn gói GOOSE** | Rơ-le phát heartbeat GOOSE lặp lại định kỳ mỗi 1–2s | Bấm tắt nút **`Retrans.`** trên thanh Filter để ẩn gói lặp lại |
 | **Import file `.pcapng` của Wireshark không hiện gói** | IEDProbe hỗ trợ định dạng **`.pcap` (Libpcap)** | Trong Wireshark chọn *File → Save As*, đổi định dạng sang **Wireshark/tcpdump/... - pcap** rồi Import lại |
 | **Mất kết nối đột ngột với IED trên Browser** | Đứt cáp mạng hoặc IED khởi động lại | Quan sát badge chuyển `ON` → `OFF` (đỏ) và cảnh báo trong Activity Log; sau khi mạng thông lại, bấm nút **`↻ Reconnect`** để khôi phục phiên mà không mất cây dữ liệu & Activity Monitor |
