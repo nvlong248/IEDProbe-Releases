@@ -41,7 +41,7 @@
 ## Installation (Windows 10 / 11 64-bit)
 
 1. Download `IEDProbe_Setup_2.2.0.exe` from the [Latest Release](https://github.com/nvlong248/IEDProbe-Releases/releases/latest).
-2. Verify the **SHA-256** checksum (`979acf7d46b8812357d5983ccb14ca37d266e96928f21035946ac79ae2231e37` or check `.sha256` asset).
+2. Verify the **SHA-256** checksum (`6c7766e83d81e35d410f24ac599054c6bcdbd1b9b27a191c1b9110ec0de79532` or check `.sha256` asset).
 3. Run the installer (if Windows SmartScreen appears, click **More info → Run anyway**).
 4. Launch **IEDProbe** and activate a **30-Day Free Trial** at https://iedprobe.dpdns.org/.
 
