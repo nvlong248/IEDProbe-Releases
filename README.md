@@ -1,12 +1,12 @@
 # IEDProbe — IEC 61850 Engineering, Commissioning & Simulation Tool
 
 [![Download Latest Release](https://img.shields.io/github/v/release/nvlong248/IEDProbe-Releases?label=Download%20IEDProbe&color=0E4D8A)](https://github.com/nvlong248/IEDProbe-Releases/releases/latest)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20x64-blue)](https://iedprobe.dpdns.org/)
-[![Standard](https://img.shields.io/badge/IEC%2061850-Ed.1%20%2F%20Ed.2%20(2007B)-15803D)](https://iedprobe.dpdns.org/)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20x64-blue)](https://iedprobe.io.vn/)
+[![Standard](https://img.shields.io/badge/IEC%2061850-Ed.1%20%2F%20Ed.2%20(2007B)-15803D)](https://iedprobe.io.vn/)
 
 **IEDProbe** is an **Interactive IEC 61850 Browser, IED Simulator & Traffic Analyzer** for Windows x64, purpose-built for protection relay engineers, substation automation specialists, and SCADA/HMI integrators (110kV–500kV).
 
-🌐 **Official Website & 30-Day Free Trial:** https://iedprobe.dpdns.org/  
+🌐 **Official Website & 30-Day Free Trial:** https://iedprobe.io.vn/  
 📥 **Latest Windows Installer (`v2.2.0`):** https://github.com/nvlong248/IEDProbe-Releases/releases/latest  
 📖 **User Manual (English):** [Markdown](docs/IEDProbe_User_Manual_EN.md) | [PDF](docs/IEDProbe_User_Manual_EN.pdf)  
 📖 **Tài liệu Hướng dẫn (Tiếng Việt):** [Markdown](docs/IEDProbe_User_Manual_VI.md) | [PDF](docs/IEDProbe_User_Manual_VI.pdf)  
@@ -41,9 +41,9 @@
 ## Installation (Windows 10 / 11 64-bit)
 
 1. Download `IEDProbe_Setup_2.2.0.exe` from the [Latest Release](https://github.com/nvlong248/IEDProbe-Releases/releases/latest).
-2. Verify the **SHA-256** checksum (`6c7766e83d81e35d410f24ac599054c6bcdbd1b9b27a191c1b9110ec0de79532` or check `.sha256` asset).
+2. Verify the **SHA-256** checksum (`dc69a43c5256e578e41377b1892cf583e4f087054130f6a159b485ac21d54006` or check `.sha256` asset).
 3. Run the installer (if Windows SmartScreen appears, click **More info → Run anyway**).
-4. Launch **IEDProbe** and activate a **30-Day Free Trial** at https://iedprobe.dpdns.org/.
+4. Launch **IEDProbe** and activate a **30-Day Free Trial** at https://iedprobe.io.vn/.
 
 ---
 

@@ -25,7 +25,7 @@
 
 ### 1.2. License Activation
 - On first launch, the **License Activation** window displays your hardware-bound **Machine ID** (`IP-*` / `IPVM-*`).
-- Start a **30-Day Free Trial (Online)** at `https://iedprobe.dpdns.org/` or enter your **License Key** (or load a `.lic` file) and click **Activate & Launch**.
+- Start a **30-Day Free Trial (Online)** at `https://iedprobe.io.vn/` or enter your **License Key** (or load a `.lic` file) and click **Activate & Launch**.
 - Click **🔑 License** (top-right title bar) at any time to view license details, expiration date, or **Deactivate License** on the current machine. Note: each license key is bound to a specific hardware `Machine ID`.
 
 ---
